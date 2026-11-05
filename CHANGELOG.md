@@ -44,6 +44,8 @@ version tags.
   accepted request. It recorded only the first byte of the Partial IV, so from
   sequence number 256 on nothing was recorded and replayed requests were
   accepted ([#91]).
+- OSCORE: a message that already has an OSCORE option is refused (RFC 8613
+  Section 4.1.3.7).
 
 ## [3.2.0] - 2026-10-21
 

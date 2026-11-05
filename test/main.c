@@ -70,6 +70,7 @@
 #define T_MESSAGE_4_EAD 61
 #define T_MESSAGE_3_LARGER_THAN_MESSAGE_2 60
 #define T12_OSCORE_SERVER_REPLAY_MULTI_BYTE_PIV 52
+#define T14_OSCORE_CLIENT_REFUSES_NESTED_OSCORE 54
 
 // if this macro is defined all tests will be executed
  #define EXECUTE_ALL_TESTS
@@ -169,6 +170,12 @@ ZTEST(uoscore_uedhoc, t12_oscore)
 {
 	skip(T12_OSCORE_SERVER_REPLAY_MULTI_BYTE_PIV,
 	     t12_oscore_server_replay_multi_byte_piv);
+}
+
+ZTEST(uoscore_uedhoc, t14_oscore_client_refuses_nested_oscore)
+{
+	skip(T14_OSCORE_CLIENT_REFUSES_NESTED_OSCORE,
+	     t14_oscore_client_refuses_nested_oscore);
 }
 
 ZTEST(uoscore_uedhoc, t100_oscore)

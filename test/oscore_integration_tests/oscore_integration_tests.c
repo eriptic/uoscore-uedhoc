@@ -1229,3 +1229,24 @@ void t12_oscore_server_replay_multi_byte_piv(void)
 	zassert_equal(r, oscore_replay_window_protection_error,
 		      "Replayed request not detected in oscore2coap");
 }
+
+/**
+ * Nested OSCORE is not defined (RFC 8613 Section 4.1.3.7).
+ */
+void t14_oscore_client_refuses_nested_oscore(void)
+{
+	struct context cc;
+	struct oscore_init_params params_client =
+		get_default_params(NORMAL, FRESH);
+	/* GET with an OSCORE option (0x09) and Uri-Path "a" */
+	static const uint8_t req[] = { 0x41, 0x01, 0x12, 0x34, 0xaa,
+				       0x91, 0x09, 0x21, 'a' };
+	uint8_t oscore_pkt[256];
+	uint32_t oscore_pkt_len = sizeof(oscore_pkt);
+
+	zassert_equal(oscore_context_init(&params_client, &cc), ok,
+		      "Error in oscore_context_init for client");
+	zassert_equal(coap2oscore((uint8_t *)req, sizeof(req), oscore_pkt,
+				  &oscore_pkt_len, &cc),
+		      not_supported_feature, "Nested OSCORE accepted");
+}
