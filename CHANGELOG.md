@@ -44,6 +44,8 @@ version tags.
   accepted request. It recorded only the first byte of the Partial IV, so from
   sequence number 256 on nothing was recorded and replayed requests were
   accepted ([#91]).
+- OSCORE: `MAX_AAD_LEN` fits the longest `kid` and Partial IV. Encoding failed
+  once together they exceeded 7 bytes.
 
 ## [3.2.0] - 2026-10-21
 
