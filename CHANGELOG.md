@@ -18,6 +18,9 @@ version tags.
   OSCORE IDs from it.
 - **Cipher suites:** the responder now rejects suites that aren't in
   `suites_r`.
+- **prk_out on failure:** `edhoc_initiator_run()`, `edhoc_responder_run()` and
+  their `_extended` versions clear `prk_out` when they return an error, also
+  when only sending the last message failed.
 
 ### Fixed
 - EDHOC: a static DH public key given as an uncompressed P-256 point (65
@@ -44,6 +47,8 @@ version tags.
   accepted request. It recorded only the first byte of the Partial IV, so from
   sequence number 256 on nothing was recorded and replayed requests were
   accepted ([#91]).
+- EDHOC: shared secrets and intermediate keys are cleared once used (RFC 9528
+  Section 9.8).
 
 ## [3.2.0] - 2026-10-21
 

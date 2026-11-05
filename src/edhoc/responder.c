@@ -200,14 +200,16 @@ enum err msg2_gen(struct edhoc_responder_context *c, struct runtime_context *rc,
 	TRY(th2_calculate(rc->suite.edhoc_hash, &rc->msg1_hash, &c->g_y, &th2));
 
 	/*calculate the DH shared secret*/
-	BYTE_ARRAY_NEW(g_xy, ECDH_SECRET_SIZE, ECDH_SECRET_SIZE);
+	struct byte_array g_xy =
+		BYTE_ARRAY_INIT(rc->g_xy_buf, ECDH_SECRET_SIZE);
 	TRY(shared_secret_derive(rc->suite.edhoc_ecdh, &c->y, &g_x, g_xy.ptr));
 
 	PRINT_ARRAY("G_XY (ECDH shared secret) ", g_xy.ptr, g_xy.len);
 
-	BYTE_ARRAY_NEW(PRK_2e, PRK_SIZE, PRK_SIZE);
+	struct byte_array PRK_2e = BYTE_ARRAY_INIT(rc->prk_2e_buf, PRK_SIZE);
 	TRY(hkdf_extract(rc->suite.edhoc_hash, &th2, &g_xy, PRK_2e.ptr));
 	PRINT_ARRAY("PRK_2e", PRK_2e.ptr, PRK_2e.len);
+	secure_zero(rc->g_xy_buf, sizeof(rc->g_xy_buf));
 
 	/*derive prk_3e2m*/
 	TRY(prk_derive(static_dh_r, rc->suite, SALT_3e2m, &th2, &PRK_2e, &g_x,
@@ -232,6 +234,7 @@ enum err msg2_gen(struct edhoc_responder_context *c, struct runtime_context *rc,
 	TRY(ciphertext_gen(CIPHERTEXT2, &rc->suite, &c->c_r, &c->id_cred_r,
 			   &sign_or_mac_2, &c->ead_2, &PRK_2e, &th2,
 			   &ciphertext_2, &plaintext_2));
+	secure_zero(rc->prk_2e_buf, sizeof(rc->prk_2e_buf));
 
 	/* Clear the message buffer. */
 	memset(rc->msg.ptr, 0, rc->msg.len);
@@ -334,6 +337,38 @@ enum err msg4_gen(struct edhoc_responder_context *c, struct runtime_context *rc)
 }
 #endif // MESSAGE_4
 
+static enum err
+responder_run(struct runtime_context *rc, struct edhoc_responder_context *c,
+	      struct cred_array *cred_i_array, struct byte_array *prk_out,
+	      struct byte_array *initiator_pub_key, struct byte_array *c_i_bytes,
+	      enum err (*tx)(void *sock, struct byte_array *data),
+	      enum err (*rx)(void *sock, struct byte_array *data),
+	      enum err (*ead_process)(void *params, struct byte_array *ead13))
+{
+	/*receive message 1*/
+	PRINT_MSG("waiting to receive message 1...\n");
+	TRY(rx(c->sock, &rc->msg));
+
+	/*create and send message 2*/
+	TRY(msg2_gen(c, rc, c_i_bytes));
+	TRY(ead_process(c->params_ead_process, &rc->ead));
+	TRY(tx(c->sock, &rc->msg));
+
+	/*receive message 3*/
+	PRINT_MSG("waiting to receive message 3...\n");
+	rc->msg.len = sizeof(rc->msg_buf);
+	TRY(rx(c->sock, &rc->msg));
+	TRY(msg3_process(c, rc, cred_i_array, prk_out, initiator_pub_key));
+	TRY(ead_process(c->params_ead_process, &rc->ead));
+
+	/*create and send message 4*/
+#ifdef MESSAGE_4
+	TRY(msg4_gen(c, rc));
+	TRY(tx(c->sock, &rc->msg));
+#endif // MESSAGE_4
+	return ok;
+}
+
 enum err edhoc_responder_run_extended(
 	struct edhoc_responder_context *c, struct cred_array *cred_i_array,
 	struct byte_array *err_msg, struct byte_array *prk_out,
@@ -345,28 +380,14 @@ enum err edhoc_responder_run_extended(
 	struct runtime_context rc = { 0 };
 	runtime_context_init(&rc);
 
-	/*receive message 1*/
-	PRINT_MSG("waiting to receive message 1...\n");
-	TRY(rx(c->sock, &rc.msg));
-
-	/*create and send message 2*/
-	TRY(msg2_gen(c, &rc, c_i_bytes));
-	TRY(ead_process(c->params_ead_process, &rc.ead));
-	TRY(tx(c->sock, &rc.msg));
-
-	/*receive message 3*/
-	PRINT_MSG("waiting to receive message 3...\n");
-	rc.msg.len = sizeof(rc.msg_buf);
-	TRY(rx(c->sock, &rc.msg));
-	TRY(msg3_process(c, &rc, cred_i_array, prk_out, initiator_pub_key));
-	TRY(ead_process(c->params_ead_process, &rc.ead));
-
-	/*create and send message 4*/
-#ifdef MESSAGE_4
-	TRY(msg4_gen(c, &rc));
-	TRY(tx(c->sock, &rc.msg));
-#endif // MESSAGE_4
-	return ok;
+	enum err r = responder_run(&rc, c, cred_i_array, prk_out,
+				   initiator_pub_key, c_i_bytes, tx, rx,
+				   ead_process);
+	secure_zero(&rc, sizeof(rc));
+	if (r != ok) {
+		secure_zero(prk_out->ptr, prk_out->len);
+	}
+	return r;
 }
 
 enum err edhoc_responder_run(

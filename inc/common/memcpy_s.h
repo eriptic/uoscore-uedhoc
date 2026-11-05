@@ -25,6 +25,15 @@
 enum err check_buffer_size(uint32_t is_size, uint32_t required_size);
 
 /**
+ * @brief			Clears a buffer that held secret data. The write
+ * 				is not removed by the compiler.
+ * 
+ * @param[out] buf 		The buffer.
+ * @param len 			Length of the buffer.
+ */
+void secure_zero(void *buf, uint32_t len);
+
+/**
  * @brief			A save memcpy function equivalent to memcpy_s 
  * 				(see [1]). memcpy_s may not be available in some
  * 				environments thus we provide our own 

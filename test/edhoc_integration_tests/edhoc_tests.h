@@ -84,6 +84,11 @@ void t_kid_retrieve_cred(void);
 void t_retrieve_cred_uncompressed_g(void);
 
 /**
+ * @brief       Tests clearing a buffer.
+ */
+void t_secure_zero(void);
+
+/**
  * @brief       Tests that plaintext_split() keeps a map in ID_CRED_x as sent
  *              and rejects a malformed one.
  */

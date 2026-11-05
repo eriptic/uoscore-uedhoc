@@ -30,15 +30,25 @@ enum err prk_derive(bool static_dh_auth, struct suite suite, uint8_t label,
 	if (static_dh_auth) {
 		BYTE_ARRAY_NEW(dh_secret, ECDH_SECRET_SIZE, ECDH_SECRET_SIZE);
 
-		TRY(shared_secret_derive(suite.edhoc_ecdh, stat_sk, stat_pk,
-					 dh_secret.ptr));
+		BYTE_ARRAY_NEW(salt, HASH_SIZE, get_hash_len(suite.edhoc_hash));
+
+		enum err r = shared_secret_derive(suite.edhoc_ecdh, stat_sk,
+						  stat_pk, dh_secret.ptr);
 		PRINT_ARRAY("dh_secret", dh_secret.ptr, dh_secret.len);
 
-		BYTE_ARRAY_NEW(salt, HASH_SIZE, get_hash_len(suite.edhoc_hash));
-		TRY(edhoc_kdf(suite.edhoc_hash, prk_in, label, context, &salt));
+		if (ok == r) {
+			r = edhoc_kdf(suite.edhoc_hash, prk_in, label, context,
+				      &salt);
+		}
 		PRINT_ARRAY("SALT_3e2m or SALT4e3m", salt.ptr, salt.len);
 
-		TRY(hkdf_extract(suite.edhoc_hash, &salt, &dh_secret, prk_out));
+		if (ok == r) {
+			r = hkdf_extract(suite.edhoc_hash, &salt, &dh_secret,
+					 prk_out);
+		}
+		secure_zero(dh_secret.ptr, dh_secret.len);
+		secure_zero(salt.ptr, salt.len);
+		return r;
 	} else {
 		/*it is save to do that since prks have the same size*/
 		memcpy(prk_out, prk_in->ptr, prk_in->len);
