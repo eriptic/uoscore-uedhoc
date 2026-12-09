@@ -34,6 +34,12 @@
 #include <mbedtls/x509.h>
 #include <mbedtls/x509_crt.h>
 
+#if MBEDTLS_VERSION_MAJOR >= 4
+#define CERT_SIG_ALG_ECDSA MBEDTLS_PK_SIGALG_ECDSA
+#else
+#define CERT_SIG_ALG_ECDSA MBEDTLS_PK_ECDSA
+#endif
+
 struct deser_sign_ctx_s {
 	uint8_t *seek;
 	uint8_t *end;
@@ -344,7 +350,7 @@ enum err cert_x509_verify(struct const_byte_array *cert,
 	enum sign_alg sign_alg;
 
 	/* make sure it is ECDSA */
-	if (MBEDTLS_PK_ECDSA == m_cert.sig_pk) {
+	if (CERT_SIG_ALG_ECDSA == m_cert.sig_pk) {
 		sign_alg = ES256;
 	} else {
 		mbedtls_x509_crt_free(&m_cert);
