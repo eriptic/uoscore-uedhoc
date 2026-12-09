@@ -95,6 +95,11 @@ void t_id_cred_map_plaintext_split(void);
 void t_id_cred_map_nesting(void);
 
 /**
+ * @brief       Tests a handshake in which message_3 is larger than message_2.
+ */
+void t_message_3_larger_than_message_2(void);
+
+/**
  * @brief 		Tests the functions of the exporter interface
  */
 void test_exporter(void);
@@ -112,4 +117,9 @@ void test_initiator_responder_interaction(int vec_num);
 
 void t_initiator_responder_interaction1();
 void t_initiator_responder_interaction2();
+
+/**
+ * @brief       Tests that the initiator receives a non-empty EAD_4 as sent.
+ */
+void t_message_4_ead(void);
 #endif
