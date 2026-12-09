@@ -69,6 +69,8 @@
 #define T_ID_CRED_MAP_PLAINTEXT_SPLIT 61
 #define T_ID_CRED_MAP_NESTING 62
 #define T_RETRIEVE_CALLBACK 63
+#define T_MESSAGE_4_EAD 64
+#define T12_OSCORE_SERVER_REPLAY_MULTI_BYTE_PIV 52
 
 // if this macro is defined all tests will be executed
  #define EXECUTE_ALL_TESTS
@@ -162,6 +164,12 @@ ZTEST(uoscore_uedhoc, t10_oscore)
 {
 	skip(T10_OSCORE_CLIENT_SERVER_AFTER_REBOOT,
 	     t10_oscore_client_server_after_reboot);
+}
+
+ZTEST(uoscore_uedhoc, t12_oscore)
+{
+	skip(T12_OSCORE_SERVER_REPLAY_MULTI_BYTE_PIV,
+	     t12_oscore_server_replay_multi_byte_piv);
 }
 
 ZTEST(uoscore_uedhoc, t100_oscore)
@@ -383,6 +391,17 @@ ZTEST(uoscore_uedhoc, t_id_cred_map_plaintext_split)
 ZTEST(uoscore_uedhoc, t_id_cred_map_nesting)
 {
 	skip(T_ID_CRED_MAP_NESTING, t_id_cred_map_nesting);
+}  
+  
+ZTEST(uoscore_uedhoc, t_message_4_ead)
+{
+	skip(T_MESSAGE_4_EAD, t_message_4_ead);
+}
+
+ZTEST(uoscore_uedhoc, t_message_3_larger_than_message_2)
+{
+	skip(T_MESSAGE_3_LARGER_THAN_MESSAGE_2,
+	     t_message_3_larger_than_message_2);
 }
 
 ZTEST(uoscore_uedhoc, t_message_3_larger_than_message_2)

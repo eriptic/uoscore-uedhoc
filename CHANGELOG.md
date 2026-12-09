@@ -44,6 +44,15 @@ version tags.
   ([#94]).
 - EDHOC: the initiator now encodes a message_3 larger than the message_2 it
   received. It reported success but sent a truncated message_3 ([#89], [#92]).
+- EDHOC: the initiator now receives a non-empty EAD_4. It decoded EAD_4 as a
+  byte string, while the responder sends EAD items, so message_4 failed to
+  process ([#96]).
+- EDHOC: the initiator now encodes a message_3 larger than the message_2 it
+  received. It reported success but sent a truncated message_3 ([#89], [#92]).
+- OSCORE: the server replay window records the full sequence number of an
+  accepted request. It recorded only the first byte of the Partial IV, so from
+  sequence number 256 on nothing was recorded and replayed requests were
+  accepted ([#91]).
 
 ## [3.2.0] - 2026-10-21
 
@@ -140,3 +149,7 @@ version tags.
 [#92]: https://github.com/eriptic/uoscore-uedhoc/pull/92
 [#94]: https://github.com/eriptic/uoscore-uedhoc/pull/94
 [#95]: https://github.com/eriptic/uoscore-uedhoc/pull/95
+[#96]: https://github.com/eriptic/uoscore-uedhoc/pull/96
+[#89]: https://github.com/eriptic/uoscore-uedhoc/issues/89
+[#92]: https://github.com/eriptic/uoscore-uedhoc/pull/92
+[#91]: https://github.com/eriptic/uoscore-uedhoc/pull/91
