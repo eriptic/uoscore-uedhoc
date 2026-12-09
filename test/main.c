@@ -383,6 +383,8 @@ ZTEST(uoscore_uedhoc, t_retrieve_cred_uncompressed_g)
 ZTEST(uoscore_uedhoc, t_message_4_ead)
 {
 	skip(T_MESSAGE_4_EAD, t_message_4_ead);
+}
+
 ZTEST(uoscore_uedhoc, t_message_3_larger_than_message_2)
 {
 	skip(T_MESSAGE_3_LARGER_THAN_MESSAGE_2,
