@@ -145,7 +145,7 @@ enum err ciphertext_decrypt_split(
 	uint32_t tag_len = get_aead_mac_len(suite->edhoc_aead);
 	if (ctxt != CIPHERTEXT2) {
 		if (plaintext->len < tag_len) {
-			return error_message_received;
+			return cbor_decoding_error;
 		}
 		plaintext->len -= tag_len;
 	}

@@ -376,3 +376,70 @@ void test_edhoc_responder_empty_c_r(void)
 	responder_static_dh_kid(&t2_empty_c_r_messages, empty_c_r, 0,
 				T2_EMPTY_C_R__PRK_out);
 }
+
+/* An error message with ERR_CODE 1 and ERR_INFO "EDHOC failed" */
+static const uint8_t unspecified_error[] = { 0x01, 0x6c, 'E', 'D', 'H', 'O',
+					     'C',  ' ',	 'f', 'a', 'i', 'l',
+					     'e',  'd' };
+static const uint32_t unspecified_error_len = sizeof(unspecified_error);
+
+/* A CIPHERTEXT_3 shorter than the AEAD tag */
+static const uint8_t short_message_3[] = { 0x41, 0x00 };
+static const uint32_t short_message_3_len = sizeof(short_message_3);
+
+/* The responder rejects message_3 and sends an error message in place of
+ * message_4. */
+static const struct rfc9529_messages t2_short_message_3 = {
+	.msg = { T2_RFC9529__MESSAGE_1, T2_RFC9529__MESSAGE_2, short_message_3,
+		 unspecified_error },
+	.len = { &T2_RFC9529__MESSAGE_1_LEN, &T2_RFC9529__MESSAGE_2_LEN,
+		 &short_message_3_len, &unspecified_error_len },
+};
+
+void test_edhoc_responder_error_message(void)
+{
+	enum err r;
+	struct edhoc_responder_context c_r = { 0 };
+	struct other_party_cred cred_i = { 0 };
+	uint8_t prk_buf[32];
+	struct byte_array prk = { .ptr = prk_buf, .len = sizeof(prk_buf) };
+	uint8_t err_buf[16];
+	struct byte_array err_msg = { .ptr = err_buf, .len = sizeof(err_buf) };
+
+	cred_i.id_cred.len = T2_RFC9529__ID_CRED_I_LEN;
+	cred_i.id_cred.ptr = (uint8_t *)T2_RFC9529__ID_CRED_I;
+	cred_i.cred.len = T2_RFC9529__CRED_I_LEN;
+	cred_i.cred.ptr = (uint8_t *)T2_RFC9529__CRED_I;
+	cred_i.g.len = T2_RFC9529__G_I_LEN;
+	cred_i.g.ptr = (uint8_t *)T2_RFC9529__G_I;
+	struct cred_array cred_i_array = { .len = 1, .ptr = &cred_i };
+
+	messages = &t2_short_message_3;
+	msg_cnt = 1;
+	c_r.c_r.len = T2_RFC9529__C_R_LEN;
+	c_r.c_r.ptr = (uint8_t *)T2_RFC9529__C_R;
+	c_r.suites_r.len = T2_RFC9529__SUITES_R_LEN;
+	c_r.suites_r.ptr = (uint8_t *)T2_RFC9529__SUITES_R;
+	c_r.id_cred_r.len = T2_RFC9529__ID_CRED_R_LEN;
+	c_r.id_cred_r.ptr = (uint8_t *)T2_RFC9529__ID_CRED_R;
+	c_r.cred_r.len = T2_RFC9529__CRED_R_LEN;
+	c_r.cred_r.ptr = (uint8_t *)T2_RFC9529__CRED_R;
+	c_r.g_y.len = T2_RFC9529__G_Y_LEN;
+	c_r.g_y.ptr = (uint8_t *)T2_RFC9529__G_Y;
+	c_r.y.len = T2_RFC9529__Y_LEN;
+	c_r.y.ptr = (uint8_t *)T2_RFC9529__Y;
+	c_r.g_r.len = T2_RFC9529__G_R_LEN;
+	c_r.g_r.ptr = (uint8_t *)T2_RFC9529__G_R;
+	c_r.r.len = T2_RFC9529__R_LEN;
+	c_r.r.ptr = (uint8_t *)T2_RFC9529__R;
+
+	r = edhoc_responder_run(&c_r, &cred_i_array, &err_msg, &prk, tx_fkt,
+				rx_fkt, ead_fkt);
+
+	zassert_equal(r, cbor_decoding_error, "wrong error: %d", r);
+	zassert_equal(msg_cnt, 5, "error message not sent");
+	zassert_equal(err_msg.len, sizeof(unspecified_error),
+		      "error message not kept");
+
+	msg_cnt = 1;
+}

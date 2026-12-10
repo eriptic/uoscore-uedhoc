@@ -70,6 +70,9 @@
 #define T_MESSAGE_4_EAD 61
 #define T_MESSAGE_3_LARGER_THAN_MESSAGE_2 60
 #define T12_OSCORE_SERVER_REPLAY_MULTI_BYTE_PIV 52
+#define T_ERROR_MESSAGE_ENCODING 64
+#define T_ERROR_MESSAGE_EXCHANGE 65
+#define TEST_EDHOC_RESPONDER_ERROR_MESSAGE 66
 
 // if this macro is defined all tests will be executed
  #define EXECUTE_ALL_TESTS
@@ -401,6 +404,22 @@ ZTEST(uoscore_uedhoc, t_message_3_larger_than_message_2)
 {
 	skip(T_MESSAGE_3_LARGER_THAN_MESSAGE_2,
 	     t_message_3_larger_than_message_2);
+}
+
+ZTEST(uoscore_uedhoc, t_error_message_encoding)
+{
+	skip(T_ERROR_MESSAGE_ENCODING, t_error_message_encoding);
+}
+
+ZTEST(uoscore_uedhoc, t_error_message_exchange)
+{
+	skip(T_ERROR_MESSAGE_EXCHANGE, t_error_message_exchange);
+}
+
+ZTEST(uoscore_uedhoc, test_edhoc_responder_error_message)
+{
+	skip(TEST_EDHOC_RESPONDER_ERROR_MESSAGE,
+	     test_edhoc_responder_error_message);
 }
 
 /*

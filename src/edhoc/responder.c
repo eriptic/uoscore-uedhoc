@@ -28,6 +28,7 @@
 #include "edhoc/th.h"
 #include "edhoc/txrx_wrapper.h"
 #include "edhoc/ciphertext.h"
+#include "edhoc/error_message.h"
 #include "edhoc/suites.h"
 #include "edhoc/runtime_context.h"
 #include "edhoc/bstr_encode_decode.h"
@@ -183,7 +184,6 @@ enum err msg2_gen(struct edhoc_responder_context *c, struct runtime_context *rc,
 	// TODO this may be a vulnerability in case suites_i.len is zero
 	if (!(selected_suite_is_supported(suites_i.ptr[suites_i.len - 1],
 					  &c->suites_r))) {
-		// TODO implement here the sending of an error message
 		return error_message_sent;
 	}
 
@@ -350,16 +350,31 @@ enum err edhoc_responder_run_extended(
 	TRY(rx(c->sock, &rc.msg));
 
 	/*create and send message 2*/
-	TRY(msg2_gen(c, &rc, c_i_bytes));
-	TRY(ead_process(c->params_ead_process, &rc.ead));
+	enum err r = msg2_gen(c, &rc, c_i_bytes);
+	if (r == ok) {
+		r = ead_process(c->params_ead_process, &rc.ead);
+	}
+	if (r != ok) {
+		return error_message_report(r, &c->suites_r, err_msg, c->sock,
+					    tx);
+	}
 	TRY(tx(c->sock, &rc.msg));
 
 	/*receive message 3*/
 	PRINT_MSG("waiting to receive message 3...\n");
 	rc.msg.len = sizeof(rc.msg_buf);
 	TRY(rx(c->sock, &rc.msg));
-	TRY(msg3_process(c, &rc, cred_i_array, prk_out, initiator_pub_key));
-	TRY(ead_process(c->params_ead_process, &rc.ead));
+	if (is_error_message(&rc.msg)) {
+		return error_message_take(&rc.msg, err_msg);
+	}
+	r = msg3_process(c, &rc, cred_i_array, prk_out, initiator_pub_key);
+	if (r == ok) {
+		r = ead_process(c->params_ead_process, &rc.ead);
+	}
+	if (r != ok) {
+		return error_message_report(r, &c->suites_r, err_msg, c->sock,
+					    tx);
+	}
 
 	/*create and send message 4*/
 #ifdef MESSAGE_4
