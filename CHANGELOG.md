@@ -18,6 +18,18 @@ version tags.
   OSCORE IDs from it.
 - **Cipher suites:** the responder now rejects suites that aren't in
   `suites_r`.
+- **EAD on the wire:** EAD_1 is sent as EAD items, no longer wrapped in a
+  byte string, and a message_1 with a byte string in its place is rejected.
+  `ead_1`, `ead_2` and `ead_3` in the contexts must hold a sequence of EAD
+  items; other bytes fail with `cbor_decoding_error` before the message is
+  sent.
+  If EAD_1, EAD_2 or EAD_3 doesn't fit in the EAD buffer (always the case
+  with `EAD_SIZE=0`), its non-critical items are ignored as long as the
+  message fits the library's other buffers, and a critical item fails the
+  session with `not_supported_feature`. Malformed EAD fails with
+  `cbor_decoding_error`.
+- **EAD callback:** `ead_process` may be NULL; a received critical EAD item
+  then fails the session with `not_supported_feature`.
 
 ### Fixed
 - EDHOC: a static DH public key given as an uncompressed P-256 point (65
@@ -44,6 +56,13 @@ version tags.
   accepted request. It recorded only the first byte of the Partial IV, so from
   sequence number 256 on nothing was recorded and replayed requests were
   accepted ([#91]).
+- EDHOC: EAD_1, EAD_2 and EAD_3 are handled as sequences of EAD items (RFC
+  9528 Section 3.8). The initiator wrapped EAD_1 in a byte string, the
+  responder ignored an EAD_1 sent as items, and both sides dropped EAD_2 and
+  EAD_3 items, so the application never saw them and Signature_or_MAC_2 or
+  Signature_or_MAC_3 failed to verify ([#108]).
+- EDHOC: the responder receives an EAD_3 longer than the EAD_1 it received
+  ([#108]).
 
 ## [3.2.0] - 2026-10-21
 
@@ -141,3 +160,4 @@ version tags.
 [#89]: https://github.com/eriptic/uoscore-uedhoc/issues/89
 [#92]: https://github.com/eriptic/uoscore-uedhoc/pull/92
 [#91]: https://github.com/eriptic/uoscore-uedhoc/pull/91
+[#108]: https://github.com/eriptic/uoscore-uedhoc/pull/108
