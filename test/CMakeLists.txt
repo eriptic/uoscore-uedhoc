@@ -9,6 +9,15 @@ if(COMMAND_LINE_FLAGS MATCHES "ASAN")
 target_compile_options(app PRIVATE -fsanitize=address -fomit-frame-pointer)
 endif()
 
+# The tests see the library's build options, e.g. MESSAGE_4 and the buffer
+# sizes, so that they share its struct layouts.
+file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/../makefile_config.mk lib_features
+  REGEX "^FEATURES \\+=")
+list(JOIN lib_features " " lib_features)
+string(REGEX REPLACE "FEATURES \\+= *" "" lib_features "${lib_features}")
+separate_arguments(lib_flags UNIX_COMMAND "${COMMAND_LINE_FLAGS} ${lib_features}")
+target_compile_options(app PRIVATE ${lib_flags})
+
 FILE(GLOB app_sources
   *.c
   edhoc_integration_tests/*.c

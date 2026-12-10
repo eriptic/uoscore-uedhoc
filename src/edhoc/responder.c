@@ -327,6 +327,7 @@ enum err msg4_gen(struct edhoc_responder_context *c, struct runtime_context *rc)
 			   &NULL_ARRAY, &c->ead_4, &rc->prk_4e3m, &rc->th4,
 			   &ctxt4, &ptxt4));
 
+	rc->msg.len = sizeof(rc->msg_buf);
 	TRY(encode_bstr(&ctxt4, &rc->msg));
 
 	PRINT_ARRAY("Message 4 ", rc->msg.ptr, rc->msg.len);
