@@ -65,11 +65,11 @@
 #define TEST_EDHOC_INITIATOR_EMPTY_C_R 49
 #define TEST_EDHOC_RESPONDER_EMPTY_C_R 50
 #define T_RETRIEVE_CRED_UNCOMPRESSED_G 51
+#define T_ID_CRED_MAP_PLAINTEXT_SPLIT 62
+#define T_ID_CRED_MAP_NESTING 63
+#define T_MESSAGE_4_EAD 61
 #define T_MESSAGE_3_LARGER_THAN_MESSAGE_2 60
-#define T_ID_CRED_MAP_PLAINTEXT_SPLIT 61
-#define T_ID_CRED_MAP_NESTING 62
-#define T_RETRIEVE_CALLBACK 63
-#define T_MESSAGE_4_EAD 64
+#define T_RETRIEVE_CALLBACK 64
 #define T12_OSCORE_SERVER_REPLAY_MULTI_BYTE_PIV 52
 
 // if this macro is defined all tests will be executed
@@ -396,12 +396,6 @@ ZTEST(uoscore_uedhoc, t_id_cred_map_nesting)
 ZTEST(uoscore_uedhoc, t_message_4_ead)
 {
 	skip(T_MESSAGE_4_EAD, t_message_4_ead);
-}
-
-ZTEST(uoscore_uedhoc, t_message_3_larger_than_message_2)
-{
-	skip(T_MESSAGE_3_LARGER_THAN_MESSAGE_2,
-	     t_message_3_larger_than_message_2);
 }
 
 ZTEST(uoscore_uedhoc, t_message_3_larger_than_message_2)

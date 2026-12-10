@@ -42,8 +42,6 @@ version tags.
   certificates (`x5chain`) or with an unknown label (e.g., `kccs`) made a
   message fail to decode or to encode, and other maps were lost or re-encoded
   ([#94]).
-- EDHOC: the initiator now encodes a message_3 larger than the message_2 it
-  received. It reported success but sent a truncated message_3 ([#89], [#92]).
 - EDHOC: the initiator now receives a non-empty EAD_4. It decoded EAD_4 as a
   byte string, while the responder sends EAD items, so message_4 failed to
   process ([#96]).
@@ -145,8 +143,6 @@ version tags.
 [#85]: https://github.com/eriptic/uoscore-uedhoc/pull/85
 [#86]: https://github.com/eriptic/uoscore-uedhoc/pull/86
 [#87]: https://github.com/eriptic/uoscore-uedhoc/pull/87
-[#89]: https://github.com/eriptic/uoscore-uedhoc/issues/89
-[#92]: https://github.com/eriptic/uoscore-uedhoc/pull/92
 [#94]: https://github.com/eriptic/uoscore-uedhoc/pull/94
 [#95]: https://github.com/eriptic/uoscore-uedhoc/pull/95
 [#96]: https://github.com/eriptic/uoscore-uedhoc/pull/96
