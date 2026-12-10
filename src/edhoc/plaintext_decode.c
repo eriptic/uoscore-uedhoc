@@ -26,6 +26,8 @@
 #include <zcbor_decode.h>
 
 /* CBOR major types (RFC 8949 Section 3.1) */
+#define CBOR_MAJOR_UINT 0
+#define CBOR_MAJOR_NINT 1
 #define CBOR_MAJOR_BSTR 2
 #define CBOR_MAJOR_TSTR 3
 #define CBOR_MAJOR_ARRAY 4
@@ -166,6 +168,64 @@ static enum err cbor_item_end(const uint8_t *item, const uint8_t *end,
 	return ok;
 }
 
+enum err ead_items_check(const uint8_t *items, uint32_t items_len,
+			 bool refuse_critical)
+{
+	if (items_len == 0) {
+		return ok;
+	}
+
+	const uint8_t *p = items;
+	const uint8_t *end = items + items_len;
+
+	while (p < end) {
+		/*the sign of ead_label, not its value, tells if it is critical*/
+		uint8_t major_type = (uint8_t)(*p >> 5);
+
+		if (major_type != CBOR_MAJOR_UINT &&
+		    major_type != CBOR_MAJOR_NINT) {
+			return cbor_decoding_error;
+		}
+		if (refuse_critical && major_type == CBOR_MAJOR_NINT) {
+			return not_supported_feature;
+		}
+		TRY(cbor_item_end(p, end, &p));
+		/*ead_value is optional*/
+		if (p < end && (*p >> 5) == CBOR_MAJOR_BSTR) {
+			TRY(cbor_item_end(p, end, &p));
+		}
+	}
+	return ok;
+}
+
+enum err ead_items_copy(uint8_t *items, uint32_t items_len,
+			struct byte_array *ead)
+{
+	/*A critical item that doesn't fit is refused, the other items that
+	don't fit are left where they are for the MAC (RFC 9528 Section 3.8)*/
+	bool fits = (items_len <= ead->len);
+
+	TRY(ead_items_check(items, items_len, !fits));
+	if (!fits) {
+		ead->ptr = items;
+	} else if (items_len != 0) {
+		TRY(_memcpy_s(ead->ptr, ead->len, items, items_len));
+	}
+	ead->len = items_len;
+	return ok;
+}
+
+enum err ead_deliver(enum err (*ead_process)(void *params,
+					     struct byte_array *ead),
+		     void *params, struct byte_array *ead)
+{
+	if (ead_process != NULL) {
+		return ead_process(params, ead);
+	}
+	/*without a callback, no critical item can be processed*/
+	return ead_items_check(ead->ptr, ead->len, true);
+}
+
 enum err plaintext_split(struct byte_array *ptxt, struct byte_array *c_r,
 			 struct byte_array *id_cred_x,
 			 struct byte_array *sign_or_mac, struct byte_array *ead)
@@ -216,13 +276,7 @@ enum err plaintext_split(struct byte_array *ptxt, struct byte_array *c_r,
 		      (uint32_t)str.len));
 	sign_or_mac->len = (uint32_t)str.len;
 
-	if (zcbor_bstr_decode(state, &str)) {
-		TRY(_memcpy_s(ead->ptr, ead->len, str.value,
-			      (uint32_t)str.len));
-		ead->len = (uint32_t)str.len;
-	} else if (ead->len) {
-		ead->len = 0;
-	}
-
-	return ok;
+	/*EAD is the sequence of EAD items after Signature_or_MAC_x*/
+	return ead_items_copy(ptxt->ptr + (state->payload - ptxt->ptr),
+			      (uint32_t)(end - state->payload), ead);
 }

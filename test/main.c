@@ -70,6 +70,13 @@
 #define T_MESSAGE_4_EAD 61
 #define T_MESSAGE_3_LARGER_THAN_MESSAGE_2 60
 #define T12_OSCORE_SERVER_REPLAY_MULTI_BYTE_PIV 52
+#define T_EAD_1_ITEMS_SENT 64
+#define T_EAD_1_CRITICAL_ITEM_NOT_DROPPED 65
+#define T_EAD_NULL_CALLBACK 66
+#define T_EAD_2_3_ITEMS 67
+#define T_EAD_IGNORED_WITHOUT_ROOM 68
+#define T_EAD_2_3_PADDING_WITHOUT_ROOM 69
+#define T_EAD_BAD_OUTGOING 70
 
 // if this macro is defined all tests will be executed
  #define EXECUTE_ALL_TESTS
@@ -401,6 +408,42 @@ ZTEST(uoscore_uedhoc, t_message_3_larger_than_message_2)
 {
 	skip(T_MESSAGE_3_LARGER_THAN_MESSAGE_2,
 	     t_message_3_larger_than_message_2);
+}
+
+ZTEST(uoscore_uedhoc, t_ead_1_items_sent)
+{
+	skip(T_EAD_1_ITEMS_SENT, t_ead_1_items_sent);
+}
+
+ZTEST(uoscore_uedhoc, t_ead_1_critical_item_not_dropped)
+{
+	skip(T_EAD_1_CRITICAL_ITEM_NOT_DROPPED,
+	     t_ead_1_critical_item_not_dropped);
+}
+
+ZTEST(uoscore_uedhoc, t_ead_null_callback)
+{
+	skip(T_EAD_NULL_CALLBACK, t_ead_null_callback);
+}
+
+ZTEST(uoscore_uedhoc, t_ead_2_3_items)
+{
+	skip(T_EAD_2_3_ITEMS, t_ead_2_3_items);
+}
+
+ZTEST(uoscore_uedhoc, t_ead_ignored_without_room)
+{
+	skip(T_EAD_IGNORED_WITHOUT_ROOM, t_ead_ignored_without_room);
+}
+
+ZTEST(uoscore_uedhoc, t_ead_2_3_padding_without_room)
+{
+	skip(T_EAD_2_3_PADDING_WITHOUT_ROOM, t_ead_2_3_padding_without_room);
+}
+
+ZTEST(uoscore_uedhoc, t_ead_bad_outgoing)
+{
+	skip(T_EAD_BAD_OUTGOING, t_ead_bad_outgoing);
 }
 
 /*

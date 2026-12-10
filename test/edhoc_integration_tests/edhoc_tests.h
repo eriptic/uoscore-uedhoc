@@ -122,4 +122,44 @@ void t_initiator_responder_interaction2();
  * @brief       Tests that the initiator receives a non-empty EAD_4 as sent.
  */
 void t_message_4_ead(void);
+
+/**
+ * @brief       Tests that the initiator sends EAD_1 as a sequence of EAD
+ *              items.
+ */
+void t_ead_1_items_sent(void);
+
+/**
+ * @brief       Tests that the responder does not ignore a critical EAD_1 item.
+ */
+void t_ead_1_critical_item_not_dropped(void);
+
+/**
+ * @brief       Tests that without an EAD callback a critical item ends the
+ *              session and other items are ignored.
+ */
+void t_ead_null_callback(void);
+
+/**
+ * @brief       Tests that EAD_2 and EAD_3 items are received as sent.
+ */
+void t_ead_2_3_items(void);
+
+/**
+ * @brief       Tests that EAD items that don't fit are ignored unless
+ *              critical.
+ */
+void t_ead_ignored_without_room(void);
+
+/**
+ * @brief       Tests a handshake with padding in EAD_2 and EAD_3 that doesn't
+ *              fit in the EAD buffer.
+ */
+void t_ead_2_3_padding_without_room(void);
+
+/**
+ * @brief       Tests that EAD_1, EAD_2 and EAD_3 that are not sequences of
+ *              EAD items are not sent.
+ */
+void t_ead_bad_outgoing(void);
 #endif
