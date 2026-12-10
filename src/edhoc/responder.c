@@ -109,6 +109,10 @@ msg1_parse(struct byte_array *msg1, enum method_type *method,
 		TRY(_memcpy_s(c_i->ptr, c_i->len, m.message_1_C_I_bstr.value,
 			      (uint32_t)m.message_1_C_I_bstr.len));
 		c_i->len = (uint32_t)m.message_1_C_I_bstr.len;
+		/*this byte string has to be sent as an int*/
+		if (c_x_is_encoded_int(c_i)) {
+			return cbor_decoding_error;
+		}
 	}
 	PRINT_ARRAY("msg1 C_I_raw", c_i->ptr, c_i->len);
 

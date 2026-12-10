@@ -70,6 +70,7 @@
 #define T_MESSAGE_4_EAD 61
 #define T_MESSAGE_3_LARGER_THAN_MESSAGE_2 60
 #define T12_OSCORE_SERVER_REPLAY_MULTI_BYTE_PIV 52
+#define T_IDENTIFIER_ENCODING 66
 
 // if this macro is defined all tests will be executed
  #define EXECUTE_ALL_TESTS
@@ -401,6 +402,11 @@ ZTEST(uoscore_uedhoc, t_message_3_larger_than_message_2)
 {
 	skip(T_MESSAGE_3_LARGER_THAN_MESSAGE_2,
 	     t_message_3_larger_than_message_2);
+}
+
+ZTEST(uoscore_uedhoc, t_identifier_encoding)
+{
+	skip(T_IDENTIFIER_ENCODING, t_identifier_encoding);
 }
 
 /*

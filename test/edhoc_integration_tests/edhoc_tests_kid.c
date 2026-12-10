@@ -17,6 +17,7 @@
 #include "edhoc/retrieve_cred.h"
 
 #include "common/byte_array.h"
+#include "common/memcpy_s.h"
 #include "common/oscore_edhoc_error.h"
 
 #define ARRAY(...) ((const uint8_t[]){ __VA_ARGS__ })
@@ -279,4 +280,65 @@ void t_retrieve_cred_uncompressed_g(void)
 		      "credential not found");
 	zassert_equal(g.len, 32, "wrong G_X length");
 	zassert_mem_equal__(g.ptr, &g_x[1], 32, "wrong G_X");
+}
+
+/* message_1 with method 3, SUITES_I 2, G_X and C_I = h'21' */
+static const uint8_t message_1_c_i_bstr[] = {
+	0x03, 0x02, 0x58, 0x20, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01,
+	0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01,
+	0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01,
+	0x01, 0x01, 0x01, 0x41, 0x21
+};
+
+static enum err rx_message_1(void *sock, struct byte_array *data)
+{
+	TRY(_memcpy_s(data->ptr, data->len, message_1_c_i_bstr,
+		      sizeof(message_1_c_i_bstr)));
+	data->len = sizeof(message_1_c_i_bstr);
+	return ok;
+}
+
+static enum err tx_none(void *sock, struct byte_array *data)
+{
+	return ok;
+}
+
+static enum err ead_none(void *params, struct byte_array *ead)
+{
+	return ok;
+}
+
+void t_identifier_encoding(void)
+{
+	/* h'21' has to be sent as the int -2 */
+	static const uint8_t suites_r[] = { 0 };
+	struct edhoc_responder_context c_r = {
+		.suites_r = { .ptr = (uint8_t *)suites_r,
+			      .len = sizeof(suites_r) },
+	};
+	struct cred_array creds = { .len = 0, .ptr = NULL };
+	uint8_t prk_out_buf[32];
+	struct byte_array prk_out = { .ptr = prk_out_buf,
+				      .len = sizeof(prk_out_buf) };
+
+	/* suite 2 is not in SUITES_R, so a valid message_1 ends the session
+	 * with error_message_sent */
+	zassert_equal(edhoc_responder_run(&c_r, &creds, &NULL_ARRAY, &prk_out,
+					  tx_none, rx_message_1, ead_none),
+		      cbor_decoding_error, "C_I as a byte string");
+	zassert_equal(split_map(ARRAY(0x41, 0x21, 0x41, 0x18, MAC_3), 13,
+				true, NULL, 0),
+		      cbor_decoding_error, "C_R as a byte string");
+	zassert_equal(split_map(ARRAY(0x41, 0x21, MAC_3), 11, false, NULL, 0),
+		      cbor_decoding_error, "kid as a byte string");
+
+	/* h'18' has no int form */
+	zassert_equal(split_map(ARRAY(0x41, 0x18, MAC_3), 11, false,
+				ARRAY(0xa1, 0x04, 0x41, 0x18), 4),
+		      ok, "kid h'18'");
+
+	/* a map with a single kid has to be in compact form */
+	zassert_equal(split_map(ARRAY(0xa1, 0x04, 0x41, 0x18, MAC_3), 13,
+				false, NULL, 0),
+		      cbor_decoding_error, "kid in a map");
 }

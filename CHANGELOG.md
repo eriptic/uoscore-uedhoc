@@ -44,6 +44,9 @@ version tags.
   accepted request. It recorded only the first byte of the Partial IV, so from
   sequence number 256 on nothing was recorded and replayed requests were
   accepted ([#91]).
+- EDHOC: C_I, C_R and a `kid` sent as a byte string that has to be sent as an
+  int, and an ID_CRED_x map holding only a `kid`, are rejected (RFC 9528
+  Sections 3.3.2 and 3.5.3.2). They were accepted in that long form ([#104]).
 
 ## [3.2.0] - 2026-10-21
 
@@ -141,3 +144,4 @@ version tags.
 [#89]: https://github.com/eriptic/uoscore-uedhoc/issues/89
 [#92]: https://github.com/eriptic/uoscore-uedhoc/pull/92
 [#91]: https://github.com/eriptic/uoscore-uedhoc/pull/91
+[#104]: https://github.com/eriptic/uoscore-uedhoc/pull/104
