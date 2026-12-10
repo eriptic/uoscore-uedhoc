@@ -225,4 +225,21 @@ enum err edhoc_exporter(enum hash_alg app_hash_alg, enum export_label label,
 			struct byte_array *prk_exporter,
 			struct byte_array *out);
 
+/**
+ * @brief 			Computes key material for an exporter label and
+ * 				context chosen by the application.
+ * 
+ * @param app_hash_alg 		The application hash algorithm.
+ * @param label 		A uint from the EDHOC Exporter Labels registry.
+ * @param[in] context 		The application context, or NULL
+ * 				for an empty context.
+ * @param[in] prk_exporter 	PRK computed with prk_out2exporter().
+ * @param[out] out 		The result of the computation.
+ * @return			Ok or error code.
+ */
+enum err edhoc_exporter_context(enum hash_alg app_hash_alg, uint32_t label,
+				struct byte_array *context,
+				struct byte_array *prk_exporter,
+				struct byte_array *out);
+
 #endif

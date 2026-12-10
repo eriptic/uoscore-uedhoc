@@ -29,7 +29,7 @@
  * @retval                      Ok or error code.
  */
 enum err edhoc_kdf(enum hash_alg hash_alg, const struct byte_array *prk,
-		   uint8_t label, struct byte_array *context,
+		   uint32_t label, struct byte_array *context,
 		   struct byte_array *okm);
 
 #endif
