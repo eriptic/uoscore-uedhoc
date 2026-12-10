@@ -70,6 +70,8 @@
 #define T_MESSAGE_4_EAD 61
 #define T_MESSAGE_3_LARGER_THAN_MESSAGE_2 60
 #define T12_OSCORE_SERVER_REPLAY_MULTI_BYTE_PIV 52
+#define T13_OSCORE_MASTER_SECRET_KEY_ID 53
+#define T505_OSCORE_CONTEXT_DEINIT 54
 
 // if this macro is defined all tests will be executed
  #define EXECUTE_ALL_TESTS
@@ -169,6 +171,11 @@ ZTEST(uoscore_uedhoc, t12_oscore)
 {
 	skip(T12_OSCORE_SERVER_REPLAY_MULTI_BYTE_PIV,
 	     t12_oscore_server_replay_multi_byte_piv);
+}
+
+ZTEST(uoscore_uedhoc, t13_oscore)
+{
+	skip(T13_OSCORE_MASTER_SECRET_KEY_ID, t13_oscore_master_secret_key_id);
 }
 
 ZTEST(uoscore_uedhoc, t100_oscore)
@@ -287,6 +294,11 @@ ZTEST(uoscore_uedhoc, t502_oscore)
 ZTEST(uoscore_uedhoc, t503_oscore)
 {
 	skip(T503_DERIVE_CORNER_CASE, t503_derive_corner_case);
+}
+
+ZTEST(uoscore_uedhoc, t505_oscore)
+{
+	skip(T505_OSCORE_CONTEXT_DEINIT, t505_oscore_context_deinit);
 }
 
 ZTEST(uoscore_uedhoc, t600_oscore)
