@@ -20,8 +20,10 @@
 
 #define MAX_TOKEN_LEN 8
 #define MAX_PIV_LEN 5
+#ifndef MAX_KID_CONTEXT_LEN
 #define MAX_KID_CONTEXT_LEN                                                    \
 	8 /*This implementation supports Context IDs up to 8 byte*/
+#endif
 #define MAX_KID_LEN 8
 #define MAX_AAD_LEN 30
 #define MAX_INFO_LEN 50
