@@ -105,6 +105,11 @@ void t_message_3_larger_than_message_2(void);
 void test_exporter(void);
 
 /**
+ * @brief       Tests the exporter with a label and context.
+ */
+void t_exporter_context(void);
+
+/**
  * @brief 		Executes an instance of a responder and a initiator in 
  * 				parallel and checks if the results are the same. This test is 
  * 				especially relevant for ECC suites, e.g. P256 since signatures 

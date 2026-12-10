@@ -19,6 +19,13 @@ version tags.
 - **Cipher suites:** the responder now rejects suites that aren't in
   `suites_r`.
 
+### Added
+
+- EDHOC: `edhoc_exporter_context()` derives key material for an exporter
+  label and context chosen by the application (RFC 9528 Section 4.2.1).
+  `edhoc_exporter()` takes only the labels of `enum export_label` and an
+  empty context ([#103]).
+
 ### Fixed
 - EDHOC: a static DH public key given as an uncompressed P-256 point (65
   bytes) in `other_party_cred.g` is now used as its x-coordinate. It was
@@ -141,3 +148,4 @@ version tags.
 [#89]: https://github.com/eriptic/uoscore-uedhoc/issues/89
 [#92]: https://github.com/eriptic/uoscore-uedhoc/pull/92
 [#91]: https://github.com/eriptic/uoscore-uedhoc/pull/91
+[#103]: https://github.com/eriptic/uoscore-uedhoc/pull/103
