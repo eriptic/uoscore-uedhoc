@@ -18,6 +18,10 @@ version tags.
   OSCORE IDs from it.
 - **Cipher suites:** the responder now rejects suites that aren't in
   `suites_r`.
+- **Empty messages:** `coap2oscore()` now passes a Reset or ping through
+  unprotected, as it already did for an Empty ACK, so the receiving
+  `oscore2coap()` returns `not_oscore_pkt` for it. Handle that return for
+  Empty messages.
 
 ### Fixed
 - EDHOC: a static DH public key given as an uncompressed P-256 point (65
@@ -44,6 +48,11 @@ version tags.
   accepted request. It recorded only the first byte of the Partial IV, so from
   sequence number 256 on nothing was recorded and replayed requests were
   accepted ([#91]).
+- OSCORE: a message with an unknown CoAP version is now rejected (RFC 7252
+  Section 3), and every Empty message (code 0.00) passes through
+  `coap2oscore()` unprotected. Only an Empty ACK did; a Reset or ping was
+  encrypted as a request. An Empty message with anything after the header is
+  now rejected as a format error (RFC 7252 Section 4.1) ([#102]).
 
 ## [3.2.0] - 2026-10-21
 
@@ -141,3 +150,4 @@ version tags.
 [#89]: https://github.com/eriptic/uoscore-uedhoc/issues/89
 [#92]: https://github.com/eriptic/uoscore-uedhoc/pull/92
 [#91]: https://github.com/eriptic/uoscore-uedhoc/pull/91
+[#102]: https://github.com/eriptic/uoscore-uedhoc/pull/102
