@@ -618,6 +618,13 @@ enum err coap2oscore(uint8_t *buf_o_coap, uint32_t buf_o_coap_len,
 				 buf_o_coap_len);
 	}
 
+	/* Nested OSCORE is not defined, see 4.1.3.7. */
+	for (uint8_t i = 0; i < o_coap_pkt.options_cnt; i++) {
+		if (OSCORE == o_coap_pkt.options[i].option_number) {
+			return not_supported_feature;
+		}
+	}
+
 	/* 1. Divide CoAP options into E-option and U-option */
 	struct o_coap_option e_options[MAX_OPTION_COUNT];
 	uint8_t e_options_cnt = 0;
