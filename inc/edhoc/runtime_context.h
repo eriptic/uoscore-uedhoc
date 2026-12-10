@@ -28,6 +28,13 @@ struct runtime_context {
 	uint8_t msg1_hash_buf[HASH_SIZE];
 	struct byte_array msg1_hash;
 
+	uint8_t prk_3e2m_buf[PRK_SIZE];
+	struct byte_array prk_3e2m;
+
+	/*cleared once PRK_3e2m and CIPHERTEXT_2 are done*/
+	uint8_t g_xy_buf[ECDH_SECRET_SIZE];
+	uint8_t prk_2e_buf[PRK_SIZE];
+
 	/*initiator specific*/
 	uint8_t th4_buf[HASH_SIZE];
 	struct byte_array th4;
@@ -38,8 +45,6 @@ struct runtime_context {
 	bool static_dh_i;
 	uint8_t th3_buf[HASH_SIZE];
 	struct byte_array th3;
-	uint8_t prk_3e2m_buf[PRK_SIZE];
-	struct byte_array prk_3e2m;
 };
 
 #endif
