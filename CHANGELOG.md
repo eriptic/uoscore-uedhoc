@@ -44,6 +44,8 @@ version tags.
   accepted request. It recorded only the first byte of the Partial IV, so from
   sequence number 256 on nothing was recorded and replayed requests were
   accepted ([#91]).
+- EDHOC: trailing bytes after message_2, message_3 and message_4, and a G_X of
+  the wrong length are rejected (RFC 9528 Section 9.8).
 
 ## [3.2.0] - 2026-10-21
 
