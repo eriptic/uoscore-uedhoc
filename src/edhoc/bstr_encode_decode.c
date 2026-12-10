@@ -35,6 +35,11 @@ enum err decode_bstr(const struct byte_array *in, struct byte_array *out)
 					       &decode_len),
 		   0);
 
+	/*message_2, message_3 and message_4 are a single byte string*/
+	if (decode_len != in->len) {
+		return cbor_decoding_error;
+	}
+
 	TRY(_memcpy_s(out->ptr, out->len, str.value, (uint32_t)str.len));
 	out->len = (uint32_t)str.len;
 
