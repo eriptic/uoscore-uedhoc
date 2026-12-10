@@ -29,6 +29,7 @@
 #include "edhoc/th.h"
 #include "edhoc/txrx_wrapper.h"
 #include "edhoc/ciphertext.h"
+#include "edhoc/error_message.h"
 #include "edhoc/runtime_context.h"
 #include "edhoc/bstr_encode_decode.h"
 #include "edhoc/int_encode_decode.h"
@@ -298,10 +299,18 @@ enum err edhoc_initiator_run_extended(
 	PRINT_MSG("waiting to receive message 2...\n");
 	rc.msg.len = sizeof(rc.msg_buf);
 	TRY(rx(c->sock, &rc.msg));
+	if (is_error_message(&rc.msg)) {
+		return error_message_take(&rc.msg, err_msg);
+	}
 
 	/*create and send message 3*/
-	TRY(msg3_gen(c, &rc, cred_r_array, c_r_bytes, prk_out));
-	TRY(ead_process(c->params_ead_process, &rc.ead));
+	enum err r = msg3_gen(c, &rc, cred_r_array, c_r_bytes, prk_out);
+	if (r == ok) {
+		r = ead_process(c->params_ead_process, &rc.ead);
+	}
+	if (r != ok) {
+		return error_message_report(r, NULL, err_msg, c->sock, tx);
+	}
 	TRY(tx(c->sock, &rc.msg));
 
 	/*receive message 4*/
@@ -309,8 +318,16 @@ enum err edhoc_initiator_run_extended(
 	PRINT_MSG("waiting to receive message 4...\n");
 	rc.msg.len = sizeof(rc.msg_buf);
 	TRY(rx(c->sock, &rc.msg));
-	TRY(msg4_process(&rc));
-	TRY(ead_process(c->params_ead_process, &rc.ead));
+	if (is_error_message(&rc.msg)) {
+		return error_message_take(&rc.msg, err_msg);
+	}
+	r = msg4_process(&rc);
+	if (r == ok) {
+		r = ead_process(c->params_ead_process, &rc.ead);
+	}
+	if (r != ok) {
+		return error_message_report(r, NULL, err_msg, c->sock, tx);
+	}
 #endif // MESSAGE_4
 	return ok;
 }

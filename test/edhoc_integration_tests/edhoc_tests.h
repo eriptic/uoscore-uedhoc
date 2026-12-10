@@ -100,6 +100,22 @@ void t_id_cred_map_nesting(void);
 void t_message_3_larger_than_message_2(void);
 
 /**
+ * @brief       Tests encoding and decoding of EDHOC error messages.
+ */
+void t_error_message_encoding(void);
+
+/**
+ * @brief       Tests sending and receiving EDHOC error messages.
+ */
+void t_error_message_exchange(void);
+
+/**
+ * @brief       Tests that the responder sends an error message after a
+ *              message_3 with a CIPHERTEXT_3 shorter than the tag.
+ */
+void test_edhoc_responder_error_message(void);
+
+/**
  * @brief 		Tests the functions of the exporter interface
  */
 void test_exporter(void);

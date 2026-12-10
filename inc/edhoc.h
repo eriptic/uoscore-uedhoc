@@ -96,11 +96,45 @@ enum err WEAK ephemeral_dh_key_gen(enum ecdh_alg alg, uint32_t seed,
 				   struct byte_array *pk);
 
 /**
+ * @brief 			Encodes an EDHOC error message. Applications
+ * 				that do not use the edhoc_*_run functions can
+ * 				use it to reply to a failed message.
+ * @param reason 		The error that ended the session.
+ * 				error_message_sent stands for a wrong selected
+ * 				cipher suite (error code 2), any other value
+ * 				for an unspecified error (error code 1).
+ * @param[in] suites_r 		The cipher suites of the responder. Used only
+ * 				with error code 2.
+ * @param[in,out] err_msg 	The output buffer, its len field holds the
+ * 				size of the buffer on entry.
+ * @return 			Ok or error code.
+ */
+enum err edhoc_error_encode(enum err reason, const struct byte_array *suites_r,
+			    struct byte_array *err_msg);
+
+/**
+ * @brief 			Decodes an EDHOC error message.
+ * @param[in] err_msg 		The error message.
+ * @param[out] err_code 	ERR_CODE.
+ * @param[in,out] suites_r 	SUITES_R if ERR_CODE is 2, otherwise empty. Its
+ * 				len field holds the size of the buffer on
+ * 				entry. Cipher suites that do not fit a byte
+ * 				are left out.
+ * @return 			Ok or error code.
+ */
+enum err edhoc_error_decode(const struct byte_array *err_msg, int32_t *err_code,
+			    struct byte_array *suites_r);
+
+/**
  * @brief   			Executes EDHOC on the initiator side.
  * 
  * @param[in] c 		Initialization parameters.
  * @param[in] cred_r_array 	Trust anchors for authenticating the responder.
- * @param[out] err_msg 		A buffer for an error message.
+ * @param[in,out] err_msg 	A buffer for an error message, or empty. With
+ *				a buffer, a failure of this party is reported
+ *				to the peer with tx and the message sent is
+ *				left here. A received error message is left
+ *				here and error_message_received is returned.
  * @param[out] prk_out 		The derived shared secret.
  * @param tx			A callback function for sending messages.
  * @param rx			A callback function for receiving messages.
@@ -121,7 +155,11 @@ enum err edhoc_initiator_run(
  * 
  * @param[in] c 		Initialization parameters.
  * @param[in] cred_r_array 	Trust anchors for authenticating the responder.
- * @param[out] err_msg 		A buffer for an error message.
+ * @param[in,out] err_msg 	A buffer for an error message, or empty. With
+ *				a buffer, a failure of this party is reported
+ *				to the peer with tx and the message sent is
+ *				left here. A received error message is left
+ *				here and error_message_received is returned.
  * @param[out] c_r_bytes 	Connection identifier of requester.
  * @param[out] prk_out 		The derived shared secret.
  * @param tx			A callback function for sending messages.
@@ -142,7 +180,11 @@ enum err edhoc_initiator_run_extended(
  * 
  * @param[in] c 		Initialization parameters.
  * @param[in] cred_i_array 	Trust anchors for authenticating the initiator.
- * @param[out] err_msg 		A buffer for an error message.
+ * @param[in,out] err_msg 	A buffer for an error message, or empty. With
+ *				a buffer, a failure of this party is reported
+ *				to the peer with tx and the message sent is
+ *				left here. A received error message is left
+ *				here and error_message_received is returned.
  * @param[out] prk_out 		The derived shared secret. 
  * @param tx			A callback function for sending messages.
  * @param rx			A callback function for receiving messages.
@@ -162,7 +204,11 @@ enum err edhoc_responder_run(
  * 
  * @param[in] c 		Initialization parameters.
  * @param[in] cred_i_array 	Trust anchors for authenticating the initiator.
- * @param[out] err_msg 		A buffer for an error message.
+ * @param[in,out] err_msg 	A buffer for an error message, or empty. With
+ *				a buffer, a failure of this party is reported
+ *				to the peer with tx and the message sent is
+ *				left here. A received error message is left
+ *				here and error_message_received is returned.
  * @param[out] prk_out 		The derived shared secret. 
  * @param[out] initiator_pk 	Public key of the initiator.
  * @param[out] c_i_bytes 	Connection identifier of the initiator.

@@ -30,7 +30,6 @@ enum err {
 
 
 	/*EDHOC specific errors*/
-	/*todo implement error messages*/
 	error_message_received = 101,
 	error_message_sent = 102,
 

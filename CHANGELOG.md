@@ -18,6 +18,15 @@ version tags.
   OSCORE IDs from it.
 - **Cipher suites:** the responder now rejects suites that aren't in
   `suites_r`.
+- **Error messages:** an `edhoc_*_run` caller that passes a non-empty `err_msg`
+  buffer now gets one extra `tx` when a session fails.
+
+### Added
+
+- EDHOC: error messages (RFC 9528 Section 6). With an `err_msg` buffer,
+  `edhoc_*_run` sends error code 1 or 2 through `tx` and returns a received
+  error message there. `edhoc_error_encode()` and `edhoc_error_decode()` are for
+  callers that drive the steps themselves ([#107]).
 
 ### Fixed
 - EDHOC: a static DH public key given as an uncompressed P-256 point (65
@@ -141,3 +150,4 @@ version tags.
 [#89]: https://github.com/eriptic/uoscore-uedhoc/issues/89
 [#92]: https://github.com/eriptic/uoscore-uedhoc/pull/92
 [#91]: https://github.com/eriptic/uoscore-uedhoc/pull/91
+[#107]: https://github.com/eriptic/uoscore-uedhoc/pull/107
