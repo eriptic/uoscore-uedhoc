@@ -18,6 +18,8 @@ version tags.
   OSCORE IDs from it.
 - **Cipher suites:** the responder now rejects suites that aren't in
   `suites_r`.
+- **Compatibility with drafts:** an int `kid` outside -24..23, the form of drafts
+  before RFC 9528, is rejected. Earlier versions accepted it.
 
 ### Fixed
 - EDHOC: a static DH public key given as an uncompressed P-256 point (65
@@ -46,6 +48,7 @@ version tags.
   accepted ([#91]).
 - EDHOC: trailing bytes after message_2, message_3 and message_4, and a G_X of
   the wrong length are rejected (RFC 9528 Section 9.8).
+- EDHOC: an int `kid` outside -24..23 is rejected (RFC 9528 Section 3.5.3.2).
 
 ## [3.2.0] - 2026-10-21
 

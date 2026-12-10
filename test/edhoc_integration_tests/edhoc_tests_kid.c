@@ -98,9 +98,20 @@ void t_kid_plaintext_split(void)
 			 ARRAY(0xa1, 0x04, 0x41, 0x18), 4);
 	check_plaintext3(ARRAY(0x42, 0x01, 0x02, MAC_3), 12,
 			 ARRAY(0xa1, 0x04, 0x42, 0x01, 0x02), 5);
+
 	/* int outside -24..23, only sent by peers before RFC 9528 */
-	check_plaintext3(ARRAY(0x18, 0x20, MAC_3), 11,
-			 ARRAY(0xa1, 0x04, 0x18, 0x20), 4);
+	uint8_t id_cred_buf[16];
+	uint8_t mac_buf[16];
+	uint8_t ead_buf[1];
+	struct byte_array in = { .ptr = (uint8_t *)ARRAY(0x18, 0x20, MAC_3),
+				 .len = 11 };
+	struct byte_array id_cred = { .ptr = id_cred_buf,
+				      .len = sizeof(id_cred_buf) };
+	struct byte_array mac = { .ptr = mac_buf, .len = sizeof(mac_buf) };
+	struct byte_array ead = { .ptr = ead_buf, .len = sizeof(ead_buf) };
+
+	zassert_equal(plaintext_split(&in, NULL, &id_cred, &mac, &ead),
+		      cbor_decoding_error, "kid int outside -24..23 accepted");
 }
 
 static enum err split_map(const uint8_t *ptxt, uint32_t ptxt_len, bool has_c_r,
