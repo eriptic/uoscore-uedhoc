@@ -122,4 +122,10 @@ void t_initiator_responder_interaction2();
  * @brief       Tests that the initiator receives a non-empty EAD_4 as sent.
  */
 void t_message_4_ead(void);
+
+/**
+ * @brief       Tests that the responder encodes a message_4 larger than the
+ *              message_3 it received.
+ */
+void t_message_4_larger_than_message_3(void);
 #endif

@@ -40,6 +40,10 @@ version tags.
   process ([#96]).
 - EDHOC: the initiator now encodes a message_3 larger than the message_2 it
   received. It reported success but sent a truncated message_3 ([#89], [#92]).
+- EDHOC: the responder now encodes a message_4 larger than the message_3 it
+  received, e.g. one with a large EAD_4. It used the length of message_3 as
+  the space for message_4, so encoding failed and the handshake ended with an
+  error after message_3 ([#105]).
 - OSCORE: the server replay window records the full sequence number of an
   accepted request. It recorded only the first byte of the Partial IV, so from
   sequence number 256 on nothing was recorded and replayed requests were
@@ -141,3 +145,4 @@ version tags.
 [#89]: https://github.com/eriptic/uoscore-uedhoc/issues/89
 [#92]: https://github.com/eriptic/uoscore-uedhoc/pull/92
 [#91]: https://github.com/eriptic/uoscore-uedhoc/pull/91
+[#105]: https://github.com/eriptic/uoscore-uedhoc/pull/105
