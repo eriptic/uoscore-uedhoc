@@ -70,6 +70,7 @@
 #define T_MESSAGE_4_EAD 61
 #define T_MESSAGE_3_LARGER_THAN_MESSAGE_2 60
 #define T12_OSCORE_SERVER_REPLAY_MULTI_BYTE_PIV 52
+#define T13_OSCORE_LONG_IDS 53
 
 // if this macro is defined all tests will be executed
  #define EXECUTE_ALL_TESTS
@@ -169,6 +170,11 @@ ZTEST(uoscore_uedhoc, t12_oscore)
 {
 	skip(T12_OSCORE_SERVER_REPLAY_MULTI_BYTE_PIV,
 	     t12_oscore_server_replay_multi_byte_piv);
+}
+
+ZTEST(uoscore_uedhoc, t13_oscore_long_ids)
+{
+	skip(T13_OSCORE_LONG_IDS, t13_oscore_long_ids);
 }
 
 ZTEST(uoscore_uedhoc, t100_oscore)

@@ -1229,3 +1229,60 @@ void t12_oscore_server_replay_multi_byte_piv(void)
 	zassert_equal(r, oscore_replay_window_protection_error,
 		      "Replayed request not detected in oscore2coap");
 }
+
+/**
+ * The longest Sender ID fits together with a multi-byte Partial IV.
+ */
+void t13_oscore_long_ids(void)
+{
+	static const uint8_t client_id[] = { 1, 2, 3, 4, 5, 6, 7 };
+	static const uint8_t server_id[] = { 8, 9, 10, 11, 12, 13, 14 };
+	struct context cc;
+	struct context cs;
+	struct byte_array client = { .ptr = (uint8_t *)client_id,
+				     .len = sizeof(client_id) };
+	struct byte_array server = { .ptr = (uint8_t *)server_id,
+				     .len = sizeof(server_id) };
+	struct oscore_init_params params_client = {
+		.master_secret.ptr = (uint8_t *)T1__MASTER_SECRET,
+		.master_secret.len = T1__MASTER_SECRET_LEN,
+		.sender_id = client,
+		.recipient_id = server,
+		.master_salt.ptr = (uint8_t *)T1__MASTER_SALT,
+		.master_salt.len = T1__MASTER_SALT_LEN,
+		.aead_alg = OSCORE_AES_CCM_16_64_128,
+		.hkdf = OSCORE_SHA_256,
+		.fresh_master_secret_salt = true,
+	};
+	struct oscore_init_params params_server = {
+		.master_secret.ptr = (uint8_t *)T1__MASTER_SECRET,
+		.master_secret.len = T1__MASTER_SECRET_LEN,
+		.sender_id = server,
+		.recipient_id = client,
+		.master_salt.ptr = (uint8_t *)T1__MASTER_SALT,
+		.master_salt.len = T1__MASTER_SALT_LEN,
+		.aead_alg = OSCORE_AES_CCM_16_64_128,
+		.hkdf = OSCORE_SHA_256,
+		.fresh_master_secret_salt = true,
+	};
+
+	zassert_equal(oscore_context_init(&params_client, &cc), ok,
+		      "Error in oscore_context_init for client");
+	zassert_equal(oscore_context_init(&params_server, &cs), ok,
+		      "Error in oscore_context_init for server");
+
+	/* a client that has already sent many requests */
+	cc.sc.ssn = 300000;
+
+	uint8_t oscore_pkt[256];
+	uint32_t oscore_pkt_len = sizeof(oscore_pkt);
+	uint8_t coap_pkt[256];
+	uint32_t coap_pkt_len = sizeof(coap_pkt);
+
+	zassert_equal(coap2oscore((uint8_t *)T1__COAP_REQ, T1__COAP_REQ_LEN,
+				  oscore_pkt, &oscore_pkt_len, &cc),
+		      ok, "Error in coap2oscore!");
+	zassert_equal(oscore2coap(oscore_pkt, oscore_pkt_len, coap_pkt,
+				  &coap_pkt_len, &cs),
+		      ok, "Error in oscore2coap!");
+}
