@@ -19,6 +19,14 @@ version tags.
 - **Cipher suites:** the responder now rejects suites that aren't in
   `suites_r`.
 
+### Added
+
+- OSCORE: the master secret can be given as a PSA key ID
+  (`master_secret_id` in `struct oscore_init_params`, Mbed TLS only). The
+  Sender and Recipient Keys are then derived into volatile PSA keys, so no
+  key bytes are held in RAM. New `oscore_context_deinit()` releases them
+  ([#98]).
+
 ### Fixed
 - EDHOC: a static DH public key given as an uncompressed P-256 point (65
   bytes) in `other_party_cred.g` is now used as its x-coordinate. It was
@@ -141,3 +149,4 @@ version tags.
 [#89]: https://github.com/eriptic/uoscore-uedhoc/issues/89
 [#92]: https://github.com/eriptic/uoscore-uedhoc/pull/92
 [#91]: https://github.com/eriptic/uoscore-uedhoc/pull/91
+[#98]: https://github.com/eriptic/uoscore-uedhoc/pull/98
