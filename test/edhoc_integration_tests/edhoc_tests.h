@@ -122,4 +122,9 @@ void t_initiator_responder_interaction2();
  * @brief       Tests that the initiator receives a non-empty EAD_4 as sent.
  */
 void t_message_4_ead(void);
+
+/**
+ * @brief       Tests that identifiers sent in a form that is not allowed are rejected.
+ */
+void t_identifier_encoding(void);
 #endif
