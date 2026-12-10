@@ -70,6 +70,8 @@
 #define T_MESSAGE_4_EAD 61
 #define T_MESSAGE_3_LARGER_THAN_MESSAGE_2 60
 #define T12_OSCORE_SERVER_REPLAY_MULTI_BYTE_PIV 52
+#define T25_OSCORE_SERVER_UNKNOWN_COAP_VERSION 82
+#define T26_OSCORE_EMPTY_MESSAGES 83
 
 // if this macro is defined all tests will be executed
  #define EXECUTE_ALL_TESTS
@@ -401,6 +403,16 @@ ZTEST(uoscore_uedhoc, t_message_3_larger_than_message_2)
 {
 	skip(T_MESSAGE_3_LARGER_THAN_MESSAGE_2,
 	     t_message_3_larger_than_message_2);
+}
+
+ZTEST(uoscore_uedhoc, t25_oscore_server_unknown_coap_version)
+{
+	skip(T25_OSCORE_SERVER_UNKNOWN_COAP_VERSION, t25_oscore_server_unknown_coap_version);
+}
+
+ZTEST(uoscore_uedhoc, t26_oscore_empty_messages)
+{
+	skip(T26_OSCORE_EMPTY_MESSAGES, t26_oscore_empty_messages);
 }
 
 /*

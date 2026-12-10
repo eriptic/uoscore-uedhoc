@@ -241,6 +241,16 @@ enum err coap_deserialize(struct byte_array *in, struct o_coap_packet *out)
 	uint16_t mid_h = *(tmp_p + 2);
 	out->header.MID = (uint16_t)(mid_h << 8 | mid_l);
 
+	/* Unknown versions are ignored, see RFC 7252 Section 3 */
+	if (COAP_VERSION != out->header.ver) {
+		return not_valid_input_packet;
+	}
+
+	/* An Empty message is only the header, see RFC 7252 Section 4.1 */
+	if ((CODE_EMPTY == out->header.code) && (HEADER_LEN != in->len)) {
+		return not_valid_input_packet;
+	}
+
 	/* Update pointer and length*/
 	tmp_p += 4;
 	payload_len -= 4;
