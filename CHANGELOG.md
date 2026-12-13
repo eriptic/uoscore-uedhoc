@@ -24,6 +24,13 @@ version tags.
 - **Compatibility with drafts:** an int `kid` outside -24..23, the form of drafts
   before RFC 9528, is rejected. Earlier versions accepted it.
 
+### Added
+
+- EDHOC: optional `retrieve` callback in `struct cred_array`. It gives the
+  application the received ID_CRED_x (RFC 9528 Section 3.5) and lets it
+  provide CRED_x and the public key, e.g., after validating a certificate
+  chain ([#95]).
+
 ### Fixed
 - EDHOC: a static DH public key given as an uncompressed P-256 point (65
   bytes) in `other_party_cred.g` is now used as its x-coordinate. It was
@@ -152,6 +159,7 @@ version tags.
 [#86]: https://github.com/eriptic/uoscore-uedhoc/pull/86
 [#87]: https://github.com/eriptic/uoscore-uedhoc/pull/87
 [#94]: https://github.com/eriptic/uoscore-uedhoc/pull/94
+[#95]: https://github.com/eriptic/uoscore-uedhoc/pull/95
 [#96]: https://github.com/eriptic/uoscore-uedhoc/pull/96
 [#89]: https://github.com/eriptic/uoscore-uedhoc/issues/89
 [#92]: https://github.com/eriptic/uoscore-uedhoc/pull/92

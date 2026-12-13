@@ -69,6 +69,7 @@
 #define T_ID_CRED_MAP_NESTING 63
 #define T_MESSAGE_4_EAD 61
 #define T_MESSAGE_3_LARGER_THAN_MESSAGE_2 60
+#define T_RETRIEVE_CALLBACK 64
 #define T12_OSCORE_SERVER_REPLAY_MULTI_BYTE_PIV 52
 #define T13_OSCORE_LONG_IDS 53
 #define T_SECURE_ZERO 55
@@ -419,6 +420,11 @@ ZTEST(uoscore_uedhoc, t_message_3_larger_than_message_2)
 {
 	skip(T_MESSAGE_3_LARGER_THAN_MESSAGE_2,
 	     t_message_3_larger_than_message_2);
+}
+
+ZTEST(uoscore_uedhoc, t_retrieve_callback)
+{
+	skip(T_RETRIEVE_CALLBACK, t_retrieve_callback);
 }
 
 /*
