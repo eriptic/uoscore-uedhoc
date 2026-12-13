@@ -18,6 +18,9 @@ version tags.
   OSCORE IDs from it.
 - **Cipher suites:** the responder now rejects suites that aren't in
   `suites_r`.
+- **prk_out on failure:** `edhoc_initiator_run()`, `edhoc_responder_run()` and
+  their `_extended` versions clear `prk_out` when they return an error, also
+  when only sending the last message failed.
 - **Compatibility with drafts:** an int `kid` outside -24..23, the form of drafts
   before RFC 9528, is rejected. Earlier versions accepted it.
 
@@ -46,6 +49,8 @@ version tags.
   accepted request. It recorded only the first byte of the Partial IV, so from
   sequence number 256 on nothing was recorded and replayed requests were
   accepted ([#91]).
+- EDHOC: shared secrets and intermediate keys are cleared once used (RFC 9528
+  Section 9.8).
 - EDHOC: trailing bytes after message_2, message_3 and message_4, and a G_X of
   the wrong length are rejected (RFC 9528 Section 9.8).
 - EDHOC: an int `kid` outside -24..23 is rejected (RFC 9528 Section 3.5.3.2).

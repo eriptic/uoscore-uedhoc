@@ -84,6 +84,11 @@ void t_kid_retrieve_cred(void);
 void t_retrieve_cred_uncompressed_g(void);
 
 /**
+ * @brief       Tests clearing a buffer.
+ */
+void t_secure_zero(void);
+
+/**
  * @brief       Tests that messages that do not match their CDDL are rejected.
  */
 void t_message_cddl(void);

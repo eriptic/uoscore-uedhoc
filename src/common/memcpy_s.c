@@ -24,6 +24,15 @@ enum err check_buffer_size(uint32_t is_size, uint32_t required_size)
 	}
 }
 
+void secure_zero(void *buf, uint32_t len)
+{
+	volatile uint8_t *p = buf;
+
+	while (len-- != 0) {
+		*p++ = 0;
+	}
+}
+
 enum err _memcpy_s(uint8_t *dest, uint32_t dest_len, const uint8_t *source,
 		   uint32_t source_len)
 {
