@@ -194,6 +194,10 @@ enum err msg2_gen(struct edhoc_responder_context *c, struct runtime_context *rc,
 	bool static_dh_r;
 	authentication_type_get(method, &rc->static_dh_i, &static_dh_r);
 
+	if (g_x.len != get_ecdh_pk_len(rc->suite.edhoc_ecdh)) {
+		return cbor_decoding_error;
+	}
+
 	/******************* create and send message 2*************************/
 	BYTE_ARRAY_NEW(th2, HASH_SIZE, get_hash_len(rc->suite.edhoc_hash));
 	TRY(hash(rc->suite.edhoc_hash, &rc->msg, &rc->msg1_hash));
