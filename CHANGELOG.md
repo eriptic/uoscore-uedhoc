@@ -52,6 +52,8 @@ version tags.
   accepted request. It recorded only the first byte of the Partial IV, so from
   sequence number 256 on nothing was recorded and replayed requests were
   accepted ([#91]).
+- OSCORE: `MAX_AAD_LEN` fits the longest `kid` and Partial IV. Encoding failed
+  once together they exceeded 7 bytes.
 - EDHOC: shared secrets and intermediate keys are cleared once used (RFC 9528
   Section 9.8).
 - EDHOC: trailing bytes after message_2, message_3 and message_4, and a G_X of
