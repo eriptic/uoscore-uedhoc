@@ -89,6 +89,11 @@ void t_retrieve_cred_uncompressed_g(void);
 void t_secure_zero(void);
 
 /**
+ * @brief       Tests that messages that do not match their CDDL are rejected.
+ */
+void t_message_cddl(void);
+
+/**
  * @brief       Tests that plaintext_split() keeps a map in ID_CRED_x as sent
  *              and rejects a malformed one.
  */

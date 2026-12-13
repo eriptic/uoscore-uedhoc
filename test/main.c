@@ -71,6 +71,7 @@
 #define T_MESSAGE_3_LARGER_THAN_MESSAGE_2 60
 #define T12_OSCORE_SERVER_REPLAY_MULTI_BYTE_PIV 52
 #define T_SECURE_ZERO 55
+#define T_MESSAGE_CDDL 56
 
 // if this macro is defined all tests will be executed
  #define EXECUTE_ALL_TESTS
@@ -386,6 +387,11 @@ ZTEST(uoscore_uedhoc, t_retrieve_cred_uncompressed_g)
 ZTEST(uoscore_uedhoc, t_secure_zero)
 {
 	skip(T_SECURE_ZERO, t_secure_zero);
+}  
+  
+ZTEST(uoscore_uedhoc, t_message_cddl)
+{
+	skip(T_MESSAGE_CDDL, t_message_cddl);
 }
 
 ZTEST(uoscore_uedhoc, t_id_cred_map_plaintext_split)
