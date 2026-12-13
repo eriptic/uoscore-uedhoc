@@ -96,7 +96,7 @@ enum err byte_array_cpy(struct byte_array *dest, const struct byte_array *src,
 		return vla_insufficient_size;                                  \
 	}                                                                      \
 	struct byte_array NAME;                                                \
-	uint8_t NAME##_buf[SIZE];                                              \
+	uint8_t NAME##_buf[(SIZE) == 0 ? 1 : (SIZE)];                          \
 	if (SIZE == 0) {                                                       \
 		NAME = NULL_ARRAY;                                             \
 	} else {                                                               \
