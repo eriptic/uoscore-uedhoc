@@ -18,6 +18,11 @@ version tags.
   OSCORE IDs from it.
 - **Cipher suites:** the responder now rejects suites that aren't in
   `suites_r`.
+- **prk_out on failure:** `edhoc_initiator_run()`, `edhoc_responder_run()` and
+  their `_extended` versions clear `prk_out` when they return an error, also
+  when only sending the last message failed.
+- **Compatibility with drafts:** an int `kid` outside -24..23, the form of drafts
+  before RFC 9528, is rejected. Earlier versions accepted it.
 
 ### Fixed
 - EDHOC: a static DH public key given as an uncompressed P-256 point (65
@@ -44,10 +49,20 @@ version tags.
   received, e.g. one with a large EAD_4. It used the length of message_3 as
   the space for message_4, so encoding failed and the handshake ended with an
   error after message_3 ([#105]).
+- OSCORE: with `VLA` defined, a buffer of size 0 is no longer declared as a
+  zero-length array, which is undefined behavior in C. `coap_serialize()`
+  declared one for a CoAP message without options ([#106]).
 - OSCORE: the server replay window records the full sequence number of an
   accepted request. It recorded only the first byte of the Partial IV, so from
   sequence number 256 on nothing was recorded and replayed requests were
   accepted ([#91]).
+- OSCORE: `MAX_AAD_LEN` fits the longest `kid` and Partial IV. Encoding failed
+  once together they exceeded 7 bytes.
+- EDHOC: shared secrets and intermediate keys are cleared once used (RFC 9528
+  Section 9.8).
+- EDHOC: trailing bytes after message_2, message_3 and message_4, and a G_X of
+  the wrong length are rejected (RFC 9528 Section 9.8).
+- EDHOC: an int `kid` outside -24..23 is rejected (RFC 9528 Section 3.5.3.2).
 
 ## [3.2.0] - 2026-10-21
 
@@ -146,3 +161,4 @@ version tags.
 [#92]: https://github.com/eriptic/uoscore-uedhoc/pull/92
 [#91]: https://github.com/eriptic/uoscore-uedhoc/pull/91
 [#105]: https://github.com/eriptic/uoscore-uedhoc/pull/105
+[#106]: https://github.com/eriptic/uoscore-uedhoc/pull/106

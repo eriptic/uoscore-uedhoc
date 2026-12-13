@@ -70,29 +70,15 @@ static enum err kid2id_cred(const void *id, uint32_t id_len,
  */
 static enum err kid_int2id_cred(int32_t kid_int, struct byte_array *id_cred_x)
 {
-	if (kid_int >= -24 && kid_int <= 23) {
-		/* The int stands for the byte string that holds its CBOR
-		 * encoding (RFC 9528 Section 3.3.2). */
-		BYTE_ARRAY_NEW(kid_bstr, 1, 1);
-		TRY(encode_int(&kid_int, 1, &kid_bstr));
-		return kid2id_cred(kid_bstr.ptr, kid_bstr.len, id_cred_x);
+	if (kid_int < -24 || kid_int > 23) {
+		return cbor_decoding_error;
 	}
 
-	/* Not a valid compact kid in RFC 9528; keep the int, as in drafts
-	 * before RFC 9528. */
-	struct id_cred_x_map map = { 0 };
-	size_t payload_len_out;
-
-	map.id_cred_x_map_kid_present = true;
-	map.id_cred_x_map_kid.id_cred_x_map_kid_choice =
-		id_cred_x_map_kid_int_c;
-	map.id_cred_x_map_kid.id_cred_x_map_kid_int = kid_int;
-	TRY_EXPECT(cbor_encode_id_cred_x_map(id_cred_x->ptr, id_cred_x->len,
-					     &map, &payload_len_out),
-		   0);
-	id_cred_x->len = (uint32_t)payload_len_out;
-
-	return ok;
+	/* The int stands for the byte string that holds its CBOR encoding
+	 * (RFC 9528 Section 3.3.2). */
+	BYTE_ARRAY_NEW(kid_bstr, 1, 1);
+	TRY(encode_int(&kid_int, 1, &kid_bstr));
+	return kid2id_cred(kid_bstr.ptr, kid_bstr.len, id_cred_x);
 }
 
 /**

@@ -71,6 +71,9 @@
 #define T_MESSAGE_3_LARGER_THAN_MESSAGE_2 60
 #define T_MESSAGE_4_LARGER_THAN_MESSAGE_3 64
 #define T12_OSCORE_SERVER_REPLAY_MULTI_BYTE_PIV 52
+#define T13_OSCORE_LONG_IDS 53
+#define T_SECURE_ZERO 55
+#define T_MESSAGE_CDDL 56
 
 // if this macro is defined all tests will be executed
  #define EXECUTE_ALL_TESTS
@@ -170,6 +173,11 @@ ZTEST(uoscore_uedhoc, t12_oscore)
 {
 	skip(T12_OSCORE_SERVER_REPLAY_MULTI_BYTE_PIV,
 	     t12_oscore_server_replay_multi_byte_piv);
+}
+
+ZTEST(uoscore_uedhoc, t13_oscore_long_ids)
+{
+	skip(T13_OSCORE_LONG_IDS, t13_oscore_long_ids);
 }
 
 ZTEST(uoscore_uedhoc, t100_oscore)
@@ -381,6 +389,16 @@ ZTEST(uoscore_uedhoc, t_kid_retrieve_cred)
 ZTEST(uoscore_uedhoc, t_retrieve_cred_uncompressed_g)
 {
 	skip(T_RETRIEVE_CRED_UNCOMPRESSED_G, t_retrieve_cred_uncompressed_g);
+}
+
+ZTEST(uoscore_uedhoc, t_secure_zero)
+{
+	skip(T_SECURE_ZERO, t_secure_zero);
+}  
+  
+ZTEST(uoscore_uedhoc, t_message_cddl)
+{
+	skip(T_MESSAGE_CDDL, t_message_cddl);
 }
 
 ZTEST(uoscore_uedhoc, t_id_cred_map_plaintext_split)
