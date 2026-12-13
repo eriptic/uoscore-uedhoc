@@ -521,6 +521,7 @@ enum err WEAK hkdf_expand(enum hash_alg alg, const struct byte_array *prk,
 			memcpy(&out->ptr[(i - 1) * 32], t, 32);
 		}
 	}
+	secure_zero(t, sizeof(t));
 #endif
 #ifdef MBEDTLS
 	psa_status_t status;
@@ -567,6 +568,8 @@ enum err WEAK hkdf_expand(enum hash_alg alg, const struct byte_array *prk,
 			memcpy(dest, tmp_out, 32);
 		}
 	}
+	secure_zero(tmp_out, sizeof(tmp_out));
+	secure_zero(combo, sizeof(combo));
 	TRY_EXPECT(psa_destroy_key(key_id), PSA_SUCCESS);
 #endif
 	return ok;
@@ -577,9 +580,12 @@ enum err WEAK hkdf_sha_256(struct byte_array *master_secret,
 			   struct byte_array *info, struct byte_array *out)
 {
 	BYTE_ARRAY_NEW(prk, HASH_SIZE, HASH_SIZE);
-	TRY(hkdf_extract(SHA_256, master_salt, master_secret, prk.ptr));
-	TRY(hkdf_expand(SHA_256, &prk, info, out));
-	return ok;
+	enum err r = hkdf_extract(SHA_256, master_salt, master_secret, prk.ptr);
+	if (ok == r) {
+		r = hkdf_expand(SHA_256, &prk, info, out);
+	}
+	secure_zero(prk.ptr, prk.len);
+	return r;
 }
 
 enum err WEAK shared_secret_derive(enum ecdh_alg alg,
@@ -593,6 +599,7 @@ enum err WEAK shared_secret_derive(enum ecdh_alg alg,
 		f25519_copy(e, sk->ptr);
 		c25519_prepare(e);
 		c25519_smult(shared_secret, pk->ptr, e);
+		secure_zero(e, sizeof(e));
 		return ok;
 #endif
 	}
@@ -695,6 +702,7 @@ enum err WEAK ephemeral_dh_key_gen(enum ecdh_alg alg, uint32_t seed,
 		}
 #endif
 		compact_x25519_keygen(sk->ptr, pk->ptr, extended_seed);
+		secure_zero(extended_seed, sizeof(extended_seed));
 		pk->len = X25519_KEY_SIZE;
 		sk->len = X25519_KEY_SIZE;
 #endif
