@@ -18,6 +18,10 @@ version tags.
   OSCORE IDs from it.
 - **Cipher suites:** the responder now rejects suites that aren't in
   `suites_r`.
+- **Empty messages:** `coap2oscore()` now passes a Reset or ping through
+  unprotected, as it already did for an Empty ACK, so the receiving
+  `oscore2coap()` returns `not_oscore_pkt` for it. Handle that return for
+  Empty messages.
 - **prk_out on failure:** `edhoc_initiator_run()`, `edhoc_responder_run()` and
   their `_extended` versions clear `prk_out` when they return an error, also
   when only sending the last message failed.
@@ -62,6 +66,11 @@ version tags.
   accepted request. It recorded only the first byte of the Partial IV, so from
   sequence number 256 on nothing was recorded and replayed requests were
   accepted ([#91]).
+- OSCORE: a message with an unknown CoAP version is now rejected (RFC 7252
+  Section 3), and every Empty message (code 0.00) passes through
+  `coap2oscore()` unprotected. Only an Empty ACK did; a Reset or ping was
+  encrypted as a request. An Empty message with anything after the header is
+  now rejected as a format error (RFC 7252 Section 4.1) ([#102]).
 - OSCORE: `MAX_AAD_LEN` fits the longest `kid` and Partial IV. Encoding failed
   once together they exceeded 7 bytes.
 - EDHOC: shared secrets and intermediate keys are cleared once used (RFC 9528
@@ -168,4 +177,5 @@ version tags.
 [#89]: https://github.com/eriptic/uoscore-uedhoc/issues/89
 [#92]: https://github.com/eriptic/uoscore-uedhoc/pull/92
 [#91]: https://github.com/eriptic/uoscore-uedhoc/pull/91
+[#102]: https://github.com/eriptic/uoscore-uedhoc/pull/102
 [#106]: https://github.com/eriptic/uoscore-uedhoc/pull/106
