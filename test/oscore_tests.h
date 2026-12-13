@@ -25,6 +25,7 @@ void t11_oscore_ssn_overflow_protection(void);
 void t12_oscore_server_replay_multi_byte_piv(void);
 void t25_oscore_server_unknown_coap_version(void);
 void t26_oscore_empty_messages(void);
+void t13_oscore_long_ids(void);
 
 /*unit tests*/
 void t100_inner_outer_option_split__no_special_options(void);

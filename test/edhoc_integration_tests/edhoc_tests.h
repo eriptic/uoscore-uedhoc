@@ -84,6 +84,16 @@ void t_kid_retrieve_cred(void);
 void t_retrieve_cred_uncompressed_g(void);
 
 /**
+ * @brief       Tests clearing a buffer.
+ */
+void t_secure_zero(void);
+
+/**
+ * @brief       Tests that messages that do not match their CDDL are rejected.
+ */
+void t_message_cddl(void);
+
+/**
  * @brief       Tests that plaintext_split() keeps a map in ID_CRED_x as sent
  *              and rejects a malformed one.
  */
@@ -98,6 +108,12 @@ void t_id_cred_map_nesting(void);
  * @brief       Tests a handshake in which message_3 is larger than message_2.
  */
 void t_message_3_larger_than_message_2(void);
+
+/**
+ * @brief       Tests handshakes in which the application retrieves the
+ *              credentials from ID_CRED_x.
+ */
+void t_retrieve_callback(void);
 
 /**
  * @brief 		Tests the functions of the exporter interface

@@ -22,6 +22,18 @@ version tags.
   unprotected, as it already did for an Empty ACK, so the receiving
   `oscore2coap()` returns `not_oscore_pkt` for it. Handle that return for
   Empty messages.
+- **prk_out on failure:** `edhoc_initiator_run()`, `edhoc_responder_run()` and
+  their `_extended` versions clear `prk_out` when they return an error, also
+  when only sending the last message failed.
+- **Compatibility with drafts:** an int `kid` outside -24..23, the form of drafts
+  before RFC 9528, is rejected. Earlier versions accepted it.
+
+### Added
+
+- EDHOC: optional `retrieve` callback in `struct cred_array`. It gives the
+  application the received ID_CRED_x (RFC 9528 Section 3.5) and lets it
+  provide CRED_x and the public key, e.g., after validating a certificate
+  chain ([#95]).
 
 ### Fixed
 - EDHOC: a static DH public key given as an uncompressed P-256 point (65
@@ -35,6 +47,9 @@ version tags.
 - edhoc: add length checks to the built-in X.509 parser ([#87]).
 - edhoc: the responder checks that it supports the selected cipher suite
   ([#87]).
+- EDHOC: `PLAINTEXT2_SIZE` is computed from `ID_CRED_R_SIZE`. It used
+  `ID_CRED_I_SIZE`, so a message_2 with an ID_CRED_R larger than
+  `ID_CRED_I_SIZE` was rejected ([#93]).
 - EDHOC: a map in ID_CRED_x is kept as sent. A map with a chain of several
   certificates (`x5chain`) or with an unknown label (e.g., `kccs`) made a
   message fail to decode or to encode, and other maps were lost or re-encoded
@@ -44,6 +59,9 @@ version tags.
   process ([#96]).
 - EDHOC: the initiator now encodes a message_3 larger than the message_2 it
   received. It reported success but sent a truncated message_3 ([#89], [#92]).
+- OSCORE: with `VLA` defined, a buffer of size 0 is no longer declared as a
+  zero-length array, which is undefined behavior in C. `coap_serialize()`
+  declared one for a CoAP message without options ([#106]).
 - OSCORE: the server replay window records the full sequence number of an
   accepted request. It recorded only the first byte of the Partial IV, so from
   sequence number 256 on nothing was recorded and replayed requests were
@@ -53,6 +71,13 @@ version tags.
   `coap2oscore()` unprotected. Only an Empty ACK did; a Reset or ping was
   encrypted as a request. An Empty message with anything after the header is
   now rejected as a format error (RFC 7252 Section 4.1) ([#102]).
+- OSCORE: `MAX_AAD_LEN` fits the longest `kid` and Partial IV. Encoding failed
+  once together they exceeded 7 bytes.
+- EDHOC: shared secrets and intermediate keys are cleared once used (RFC 9528
+  Section 9.8).
+- EDHOC: trailing bytes after message_2, message_3 and message_4, and a G_X of
+  the wrong length are rejected (RFC 9528 Section 9.8).
+- EDHOC: an int `kid` outside -24..23 is rejected (RFC 9528 Section 3.5.3.2).
 
 ## [3.2.0] - 2026-10-21
 
@@ -145,9 +170,12 @@ version tags.
 [#85]: https://github.com/eriptic/uoscore-uedhoc/pull/85
 [#86]: https://github.com/eriptic/uoscore-uedhoc/pull/86
 [#87]: https://github.com/eriptic/uoscore-uedhoc/pull/87
+[#93]: https://github.com/eriptic/uoscore-uedhoc/pull/93
 [#94]: https://github.com/eriptic/uoscore-uedhoc/pull/94
+[#95]: https://github.com/eriptic/uoscore-uedhoc/pull/95
 [#96]: https://github.com/eriptic/uoscore-uedhoc/pull/96
 [#89]: https://github.com/eriptic/uoscore-uedhoc/issues/89
 [#92]: https://github.com/eriptic/uoscore-uedhoc/pull/92
 [#91]: https://github.com/eriptic/uoscore-uedhoc/pull/91
 [#102]: https://github.com/eriptic/uoscore-uedhoc/pull/102
+[#106]: https://github.com/eriptic/uoscore-uedhoc/pull/106
