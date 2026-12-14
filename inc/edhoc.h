@@ -77,8 +77,8 @@ struct edhoc_responder_context {
 	struct byte_array y; /*ephemeral dh secret key*/
 	struct byte_array g_r; /* static DH pk -> use only with method 1 or 3*/
 	struct byte_array r; /* static DH sk -> use only with method 1 or 3*/
-	struct byte_array ead_2; /*EAD to be send in message 2*/
-	struct byte_array ead_4; /*EAD to be send in message 4*/
+	struct byte_array ead_2; /*EAD items to be sent in message 2*/
+	struct byte_array ead_4; /*EAD items to be sent in message 4*/
 	struct byte_array id_cred_r;
 	struct byte_array cred_r;
 	struct byte_array sk_r; /*sign key -use with method 0 and 2*/
@@ -165,7 +165,11 @@ enum err edhoc_error_decode(const struct byte_array *err_msg, int32_t *err_code,
  * @param[out] prk_out 		The derived shared secret.
  * @param tx			A callback function for sending messages.
  * @param rx			A callback function for receiving messages.
- * @param ead_process		A callback function for processing EAD.
+ * @param ead_process		A callback function for processing received EAD
+ *				items, or NULL. Without it, a critical item fails
+ *				the session with not_supported_feature. Items
+ *				that don't fit in EAD_SIZE reach it as an empty
+ *				array; a critical one fails the session.
  * @return 			Ok or error code.
  */
 enum err edhoc_initiator_run(
@@ -191,7 +195,11 @@ enum err edhoc_initiator_run(
  * @param[out] prk_out 		The derived shared secret.
  * @param tx			A callback function for sending messages.
  * @param rx			A callback function for receiving messages.
- * @param ead_process		A callback function for processing EAD.
+ * @param ead_process		A callback function for processing received EAD
+ *				items, or NULL. Without it, a critical item fails
+ *				the session with not_supported_feature. Items
+ *				that don't fit in EAD_SIZE reach it as an empty
+ *				array; a critical one fails the session.
  * @return 			Ok or error code.
  */
 enum err edhoc_initiator_run_extended(
@@ -215,7 +223,11 @@ enum err edhoc_initiator_run_extended(
  * @param[out] prk_out 		The derived shared secret. 
  * @param tx			A callback function for sending messages.
  * @param rx			A callback function for receiving messages.
- * @param ead_process		A callback function for processing EAD.
+ * @param ead_process		A callback function for processing received EAD
+ *				items, or NULL. Without it, a critical item fails
+ *				the session with not_supported_feature. Items
+ *				that don't fit in EAD_SIZE reach it as an empty
+ *				array; a critical one fails the session.
  * @return 			Ok or error code.
  */
 enum err edhoc_responder_run(
@@ -241,7 +253,11 @@ enum err edhoc_responder_run(
  * @param[out] c_i_bytes 	Connection identifier of the initiator.
  * @param tx			A callback function for sending messages.
  * @param rx			A callback function for receiving messages.
- * @param ead_process		A callback function for processing EAD.
+ * @param ead_process		A callback function for processing received EAD
+ *				items, or NULL. Without it, a critical item fails
+ *				the session with not_supported_feature. Items
+ *				that don't fit in EAD_SIZE reach it as an empty
+ *				array; a critical one fails the session.
  * @return 			Ok or error code.
  */
 enum err edhoc_responder_run_extended(

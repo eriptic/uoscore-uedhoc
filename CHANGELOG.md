@@ -20,6 +20,17 @@ version tags.
   `suites_r`.
 - **Error messages:** an `edhoc_*_run` caller that passes a non-empty `err_msg`
   buffer now gets one extra `tx` when a session fails.
+- **EAD on the wire:** EAD_1 is sent as EAD items, no longer wrapped in a
+  byte string, and a message_1 with a byte string in its place is rejected.
+  `ead_1`, `ead_2`, `ead_3` and `ead_4` in the contexts must hold a sequence of
+  EAD items; other bytes fail with `cbor_decoding_error` before the message is
+  sent.
+  If received EAD doesn't fit in the EAD buffer (always the case with
+  `EAD_SIZE=0`), its non-critical items are ignored as long as the message fits
+  the library's other buffers, and a critical item fails the session with
+  `not_supported_feature`. Malformed EAD fails with `cbor_decoding_error`.
+- **EAD callback:** `ead_process` may be NULL; a received critical EAD item
+  then fails the session with `not_supported_feature`.
 
 ### Added
 
@@ -103,6 +114,14 @@ version tags.
 - OSCORE: a message that already has an OSCORE option is refused, both by
   `coap2oscore()` and inside the decrypted message in `oscore2coap()`
   (RFC 8613 Section 4.1.3.7) ([#110]).
+- EDHOC: EAD_1, EAD_2, EAD_3 and EAD_4 are handled as sequences of EAD items
+  (RFC 9528 Section 3.8). The initiator wrapped EAD_1 in a byte string, the
+  responder ignored an EAD_1 sent as items, and both sides dropped EAD_2 and
+  EAD_3 items, so the application never saw them and Signature_or_MAC_2 or
+  Signature_or_MAC_3 failed to verify. EAD_4 was passed on without being
+  checked ([#108]).
+- EDHOC: the responder receives an EAD_3 longer than the EAD_1 it received
+  ([#108]).
 
 ## [3.2.0] - 2026-10-21
 
@@ -202,6 +221,7 @@ version tags.
 [#89]: https://github.com/eriptic/uoscore-uedhoc/issues/89
 [#92]: https://github.com/eriptic/uoscore-uedhoc/pull/92
 [#91]: https://github.com/eriptic/uoscore-uedhoc/pull/91
+[#108]: https://github.com/eriptic/uoscore-uedhoc/pull/108
 [#107]: https://github.com/eriptic/uoscore-uedhoc/pull/107
 [#105]: https://github.com/eriptic/uoscore-uedhoc/pull/105
 [#110]: https://github.com/eriptic/uoscore-uedhoc/pull/110
