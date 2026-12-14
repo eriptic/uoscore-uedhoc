@@ -65,22 +65,25 @@
 #define TEST_EDHOC_INITIATOR_EMPTY_C_R 49
 #define TEST_EDHOC_RESPONDER_EMPTY_C_R 50
 #define T_RETRIEVE_CRED_UNCOMPRESSED_G 51
-#define T_ID_CRED_MAP_PLAINTEXT_SPLIT 62
-#define T_ID_CRED_MAP_NESTING 63
-#define T_MESSAGE_4_EAD 61
-#define T_MESSAGE_3_LARGER_THAN_MESSAGE_2 60
-#define T_MESSAGE_4_LARGER_THAN_MESSAGE_3 64
-#define T_RETRIEVE_CALLBACK 65
-#define T12_OSCORE_SERVER_REPLAY_MULTI_BYTE_PIV 52
-#define T_IDENTIFIER_ENCODING 66
-#define T_EXPORTER_CONTEXT 104
-#define T25_OSCORE_SERVER_UNKNOWN_COAP_VERSION 82
-#define T26_OSCORE_EMPTY_MESSAGES 83
-#define T13_OSCORE_LONG_IDS 53
-#define T_SECURE_ZERO 55
-#define T_MESSAGE_CDDL 56
-#define T14_OSCORE_MASTER_SECRET_KEY_ID 57
-#define T505_OSCORE_CONTEXT_DEINIT 54
+#define T_ID_CRED_MAP_PLAINTEXT_SPLIT 52
+#define T_ID_CRED_MAP_NESTING 53
+#define T_MESSAGE_4_EAD 54
+#define T_MESSAGE_3_LARGER_THAN_MESSAGE_2 55
+#define T_MESSAGE_4_LARGER_THAN_MESSAGE_3 56
+#define T_RETRIEVE_CALLBACK 57
+#define T12_OSCORE_SERVER_REPLAY_MULTI_BYTE_PIV 58
+#define T_ERROR_MESSAGE_ENCODING 59
+#define T_ERROR_MESSAGE_EXCHANGE 60
+#define TEST_EDHOC_RESPONDER_ERROR_MESSAGE 61
+#define T_IDENTIFIER_ENCODING 62
+#define T_EXPORTER_CONTEXT 63
+#define T25_OSCORE_SERVER_UNKNOWN_COAP_VERSION 64
+#define T26_OSCORE_EMPTY_MESSAGES 65
+#define T13_OSCORE_LONG_IDS 66
+#define T_SECURE_ZERO 67
+#define T_MESSAGE_CDDL 68
+#define T14_OSCORE_MASTER_SECRET_KEY_ID 69
+#define T505_OSCORE_CONTEXT_DEINIT 70
 
 // if this macro is defined all tests will be executed
  #define EXECUTE_ALL_TESTS
@@ -439,6 +442,22 @@ ZTEST(uoscore_uedhoc, t_message_3_larger_than_message_2)
 	     t_message_3_larger_than_message_2);
 }
 
+ZTEST(uoscore_uedhoc, t_error_message_encoding)
+{
+	skip(T_ERROR_MESSAGE_ENCODING, t_error_message_encoding);
+}
+
+ZTEST(uoscore_uedhoc, t_error_message_exchange)
+{
+	skip(T_ERROR_MESSAGE_EXCHANGE, t_error_message_exchange);
+}
+
+ZTEST(uoscore_uedhoc, test_edhoc_responder_error_message)
+{
+	skip(TEST_EDHOC_RESPONDER_ERROR_MESSAGE,
+	     test_edhoc_responder_error_message);
+}
+  
 #ifdef MESSAGE_4
 ZTEST(uoscore_uedhoc, t_message_4_larger_than_message_3)
 {
@@ -446,6 +465,7 @@ ZTEST(uoscore_uedhoc, t_message_4_larger_than_message_3)
 	     t_message_4_larger_than_message_3);
 }
 #endif
+
 ZTEST(uoscore_uedhoc, t_identifier_encoding)
 {
 	skip(T_IDENTIFIER_ENCODING, t_identifier_encoding);
