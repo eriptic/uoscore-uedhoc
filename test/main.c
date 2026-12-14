@@ -71,6 +71,7 @@
 #define T_MESSAGE_3_LARGER_THAN_MESSAGE_2 60
 #define T_RETRIEVE_CALLBACK 64
 #define T12_OSCORE_SERVER_REPLAY_MULTI_BYTE_PIV 52
+#define T_EXPORTER_CONTEXT 104
 #define T25_OSCORE_SERVER_UNKNOWN_COAP_VERSION 82
 #define T26_OSCORE_EMPTY_MESSAGES 83
 #define T13_OSCORE_LONG_IDS 53
@@ -424,6 +425,11 @@ ZTEST(uoscore_uedhoc, t_message_3_larger_than_message_2)
 	     t_message_3_larger_than_message_2);
 }
 
+ZTEST(uoscore_uedhoc, t_exporter_context)
+{
+	skip(T_EXPORTER_CONTEXT, t_exporter_context);
+}  
+  
 ZTEST(uoscore_uedhoc, t25_oscore_server_unknown_coap_version)
 {
 	skip(T25_OSCORE_SERVER_UNKNOWN_COAP_VERSION, t25_oscore_server_unknown_coap_version);

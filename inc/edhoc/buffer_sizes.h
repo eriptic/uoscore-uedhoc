@@ -67,7 +67,7 @@
 #define SIG_OR_MAC_SIZE 64
 #define COSE_SIGN1_STR_LEN 10 /* The length of the string "Signature1" */
 #define COSE_ENC0_STR_LEN 8 /* The length of the string "Encrypt0"   */
-#define CBOR_ENCODED_UINT 2
+#define CBOR_ENCODED_UINT 5
 #define CBOR_ARRAY_4_ELEMENTS_OVERHEAD 1
 
 #define PLAINTEXT2_SIZE                                                        \

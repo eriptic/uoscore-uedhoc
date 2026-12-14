@@ -34,6 +34,10 @@ version tags.
   application the received ID_CRED_x (RFC 9528 Section 3.5) and lets it
   provide CRED_x and the public key, e.g., after validating a certificate
   chain ([#95]).
+- EDHOC: `edhoc_exporter_context()` derives key material for an exporter
+  label and context chosen by the application (RFC 9528 Section 4.2.1).
+  `edhoc_exporter()` takes only the labels of `enum export_label` and an
+  empty context ([#103]).
 
 ### Fixed
 - EDHOC: a static DH public key given as an uncompressed P-256 point (65
@@ -177,5 +181,6 @@ version tags.
 [#89]: https://github.com/eriptic/uoscore-uedhoc/issues/89
 [#92]: https://github.com/eriptic/uoscore-uedhoc/pull/92
 [#91]: https://github.com/eriptic/uoscore-uedhoc/pull/91
+[#103]: https://github.com/eriptic/uoscore-uedhoc/pull/103
 [#102]: https://github.com/eriptic/uoscore-uedhoc/pull/102
 [#106]: https://github.com/eriptic/uoscore-uedhoc/pull/106

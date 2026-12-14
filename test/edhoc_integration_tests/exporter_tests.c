@@ -1,3 +1,4 @@
+#include <string.h>
 #include <edhoc.h>
 #include <zephyr/ztest.h>
 #include <zephyr/debug/thread_analyzer.h>
@@ -59,4 +60,59 @@ void test_exporter(void)
 #ifdef REPORT_STACK_USAGE
 	thread_analyzer_print();
 #endif
+}
+
+void t_exporter_context(void)
+{
+	uint8_t prk_buf[32] = { 0x07 };
+	uint8_t context_buf[] = { 0x01, 0x02 };
+	uint8_t out_1[16], out_2[16], out_3[16];
+	struct byte_array prk = BYTE_ARRAY_INIT(prk_buf, sizeof(prk_buf));
+	struct byte_array context = BYTE_ARRAY_INIT(context_buf,
+						    sizeof(context_buf));
+	struct byte_array out = BYTE_ARRAY_INIT(out_1, sizeof(out_1));
+
+	/* with an empty context it is the OSCORE Master Secret */
+	zassert_equal(edhoc_exporter(SHA_256, OSCORE_MASTER_SECRET, &prk, &out),
+		      ok, "exporter");
+	out = (struct byte_array)BYTE_ARRAY_INIT(out_2, sizeof(out_2));
+	zassert_equal(edhoc_exporter_context(SHA_256, OSCORE_MASTER_SECRET,
+					     &NULL_ARRAY, &prk, &out),
+		      ok, "exporter with context");
+	zassert_mem_equal__(out_1, out_2, sizeof(out_1), "different output");
+
+	/* a NULL context is an empty context */
+	memset(out_2, 0, sizeof(out_2));
+	out = (struct byte_array)BYTE_ARRAY_INIT(out_2, sizeof(out_2));
+	zassert_equal(edhoc_exporter_context(SHA_256, OSCORE_MASTER_SECRET, NULL,
+					     &prk, &out),
+		      ok, "exporter with a NULL context");
+	zassert_mem_equal__(out_1, out_2, sizeof(out_1), "NULL context");
+
+	/* the context and a label above 255 change the output */
+	out = (struct byte_array)BYTE_ARRAY_INIT(out_2, sizeof(out_2));
+	zassert_equal(edhoc_exporter_context(SHA_256, OSCORE_MASTER_SECRET,
+					     &context, &prk, &out),
+		      ok, "exporter with context");
+	zassert_true(0 != memcmp(out_1, out_2, sizeof(out_1)),
+		     "context ignored");
+
+	out = (struct byte_array)BYTE_ARRAY_INIT(out_3, sizeof(out_3));
+	zassert_equal(edhoc_exporter_context(SHA_256, 256 + OSCORE_MASTER_SECRET,
+					     &NULL_ARRAY, &prk, &out),
+		      ok, "large label");
+	zassert_true(0 != memcmp(out_1, out_3, sizeof(out_1)),
+		     "label truncated");
+
+	/* the largest labels, with an output that needs a two-byte length */
+	static const uint32_t labels[] = { 65000, 65536, UINT32_MAX };
+	uint8_t long_out[300];
+
+	for (uint32_t i = 0; i < ARRAY_SIZE(labels); i++) {
+		out = (struct byte_array)BYTE_ARRAY_INIT(long_out,
+							 sizeof(long_out));
+		zassert_equal(edhoc_exporter_context(SHA_256, labels[i],
+						     &NULL_ARRAY, &prk, &out),
+			      ok, "label %u", labels[i]);
+	}
 }
