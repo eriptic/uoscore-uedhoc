@@ -582,6 +582,61 @@ void t9_oscore_client_server_observe(void)
 			&ser_conv_coap_pkt_len, &c_client);
 	zassert_equal(r, oscore_replay_notification_protection_error,
 		      "Error in oscore2coap!");
+
+	/*
+	 * Further notifications. The client sets the Observe value to the three
+	 * least significant bytes of the Partial IV, so that CoAP Observe
+	 * implementations can order them (RFC 8613 Section 4.1.3.5.2).
+	 */
+	PRINT_MSG("\n\n |<-----notification2----| \n\n");
+	uint8_t observe_val2[] = { 0x00, 0x00, 0x01 };
+	struct o_coap_packet coap_pkt_notification2 = coap_pkt_notification1;
+	coap_pkt_notification2.options[0].value = observe_val2;
+	ser_coap_pkt_notification1_len = sizeof(ser_coap_pkt_notification1);
+	r = coap_serialize(&coap_pkt_notification2, ser_coap_pkt_notification1,
+			   &ser_coap_pkt_notification1_len);
+	zassert_equal(r, ok, "Error in coap_serialize!");
+
+	ser_oscore_pkt_len = sizeof(ser_oscore_pkt);
+	r = coap2oscore(ser_coap_pkt_notification1,
+			ser_coap_pkt_notification1_len, ser_oscore_pkt,
+			&ser_oscore_pkt_len, &c_server);
+	zassert_equal(r, ok, "Error in coap2oscore!");
+
+	ser_conv_coap_pkt_len = sizeof(ser_conv_coap_pkt);
+	r = oscore2coap(ser_oscore_pkt, ser_oscore_pkt_len, ser_conv_coap_pkt,
+			&ser_conv_coap_pkt_len, &c_client);
+	zassert_equal(r, ok, "Error in oscore2coap!");
+	/* Partial IV 1 gives Observe 1 */
+	uint8_t EXPECTED_CONVERTED_COAP2[] = { 0x61, 0x45, 0x00, 0x00,
+					       0x4A, 0x61, 0x01 };
+	zassert_equal(ser_conv_coap_pkt_len, sizeof(EXPECTED_CONVERTED_COAP2),
+		      "wrong length of notification2");
+	zassert_mem_equal__(&ser_conv_coap_pkt, EXPECTED_CONVERTED_COAP2,
+			    sizeof(EXPECTED_CONVERTED_COAP2),
+			    "oscore2coap failed");
+
+	/* The largest Partial IV of the default OSCORE_SSN_OVERFLOW_VALUE */
+	PRINT_MSG("\n\n |<-----notification3----| \n\n");
+	c_server.sc.ssn = 0x7FFFFE;
+	ser_oscore_pkt_len = sizeof(ser_oscore_pkt);
+	r = coap2oscore(ser_coap_pkt_notification1,
+			ser_coap_pkt_notification1_len, ser_oscore_pkt,
+			&ser_oscore_pkt_len, &c_server);
+	zassert_equal(r, ok, "Error in coap2oscore!");
+
+	ser_conv_coap_pkt_len = sizeof(ser_conv_coap_pkt);
+	r = oscore2coap(ser_oscore_pkt, ser_oscore_pkt_len, ser_conv_coap_pkt,
+			&ser_conv_coap_pkt_len, &c_client);
+	zassert_equal(r, ok, "Error in oscore2coap!");
+	/* Partial IV 0x7FFFFE gives Observe 0x7FFFFE */
+	uint8_t EXPECTED_CONVERTED_COAP3[] = { 0x61, 0x45, 0x00, 0x00, 0x4A,
+					       0x63, 0x7F, 0xFF, 0xFE };
+	zassert_equal(ser_conv_coap_pkt_len, sizeof(EXPECTED_CONVERTED_COAP3),
+		      "wrong length of notification3");
+	zassert_mem_equal__(&ser_conv_coap_pkt, EXPECTED_CONVERTED_COAP3,
+			    sizeof(EXPECTED_CONVERTED_COAP3),
+			    "oscore2coap failed");
 }
 
 /**
