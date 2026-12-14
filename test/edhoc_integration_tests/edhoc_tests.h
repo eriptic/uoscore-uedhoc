@@ -110,9 +110,20 @@ void t_id_cred_map_nesting(void);
 void t_message_3_larger_than_message_2(void);
 
 /**
+ * @brief       Tests handshakes in which the application retrieves the
+ *              credentials from ID_CRED_x.
+ */
+void t_retrieve_callback(void);
+
+/**
  * @brief 		Tests the functions of the exporter interface
  */
 void test_exporter(void);
+
+/**
+ * @brief       Tests the exporter with a label and context.
+ */
+void t_exporter_context(void);
 
 /**
  * @brief 		Executes an instance of a responder and a initiator in 
@@ -138,4 +149,9 @@ void t_message_4_ead(void);
  *              message_3 it received.
  */
 void t_message_4_larger_than_message_3(void);
+
+/**
+ * @brief       Tests that identifiers sent in a form that is not allowed are rejected.
+ */
+void t_identifier_encoding(void);
 #endif
