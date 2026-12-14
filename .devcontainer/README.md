@@ -22,6 +22,11 @@ workflow, so both use the same toolchain.
    debug tools; later starts are fast. Git submodules in `externals/` are
    initialized automatically after the container is created.
 
+The container user `ubuntu` is created with your host UID:GID (recorded in
+`.devcontainer/host_ids` by `initializeCommand`), so files in the mounted
+workspace keep their owner. If your UID changes or you copy the image to
+another machine, rebuild the container.
+
 ## Building and running the tests
 
 ```sh

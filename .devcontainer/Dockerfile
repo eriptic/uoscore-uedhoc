@@ -5,8 +5,9 @@ FROM ubuntu:24.04@sha256:534baea6a22c03a63003dbc8dbe78fe34bc0d7e595d9a9dc9834884
 # Environment setup
 ENV DEBIAN_FRONTEND=noninteractive
 
-# Configure user (static commands for user setup)
-COPY scripts/configure_user.sh /scripts/configure_user.sh
+# Configure user. host_ids (host UID:GID) is written by initializeCommand in
+# devcontainer.json; the wildcard keeps the build working without it.
+COPY scripts/configure_user.sh host_ids* /scripts/
 RUN chmod +x /scripts/configure_user.sh && \
     /scripts/configure_user.sh
 

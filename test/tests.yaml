@@ -8,7 +8,6 @@ common:
     - nrf52840dk/nrf52840
     - nrf9160dk/nrf9160
     - kit_pse84_ai/pse846gps2dbzc4a/m33
-    - kit_pse84_ai/pse846gps2dbzc4a/m33
   integration_platforms:  # the boards CI uses (--integration)
     - native_sim
     - native_sim/native/64

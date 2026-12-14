@@ -11,7 +11,10 @@
 	"remoteUser": "ubuntu",
 	// Make sure the bind-mount sources below exist on the host, otherwise the
 	// container fails to start (e.g. on CI runners without ~/.ssh).
-	"initializeCommand": "mkdir -p -m 700 \"$HOME/.ssh\" && touch \"$HOME/.gitconfig\"",
+	// Also record the host UID:GID so the image user is created with them
+	// (see scripts/configure_user.sh). Otherwise VS Code remaps the UID after
+	// the build with a very slow `chown -R` over the whole Zephyr workspace.
+	"initializeCommand": "mkdir -p -m 700 \"$HOME/.ssh\" && touch \"$HOME/.gitconfig\" && echo \"$(id -u):$(id -g)\" > .devcontainer/host_ids",
 	// Mount all of /dev so USB debug probes attached to the host are visible in
 	// the container.
 	// Mount ssh folder read-only for git (container must not modify host keys).
@@ -36,7 +39,8 @@
 			"settings": {
 				"cmake.sourceDirectory": "${workspaceFolder}/test",
 				"cmake.configureOnOpen": false,
-				"C_Cpp.default.compileCommands": "${workspaceFolder}/test/build/compile_commands.json",
+				"C_Cpp.intelliSenseEngine": "default",
+				"C_Cpp.default.compileCommands": "${workspaceFolder}/build/test/compile_commands.json",
 				"C_Cpp.default.includePath": [
 					"${workspaceFolder}/inc/**",
 					"/home/ubuntu/zephyrproject/zephyr/include"

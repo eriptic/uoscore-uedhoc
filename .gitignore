@@ -10,4 +10,5 @@ TODO.MD
 REFACTROING.MD
 CMakeUserPresets.json
 twister-out*
-CMAKE_TUTORIAL.md
+_gitignored
+.devcontainer/host_ids
