@@ -58,14 +58,17 @@ The repository contains a VS Code dev container with Zephyr, the Zephyr SDK and 
 
 #### uOSCORE
 
-The API of uOSCORE consists of three functions: 
+The API of uOSCORE consists of four functions: 
 * `oscore_context_init()`,
+* `oscore_context_deinit()`,
 *  `coap2oscore()` and 
 *  `oscore2coap()`.
 
 `coap2oscore()` and `oscore2coap()` convert CoAP to OSCORE packets and vice versa. `oscore_context_init()` initializes the OSCORE security context. 
 
 First, `oscore_context_init()` function needs to be called on the client and server side, then `coap2oscore()` and `oscore2coap()`  are called just before sending or receiving packets over the network.
+
+With Mbed TLS, the master secret can be given as a PSA key ID in `master_secret_id` instead of `master_secret`. The key must be of type `PSA_KEY_TYPE_DERIVE` with the algorithm `PSA_ALG_HKDF(PSA_ALG_SHA_256)` and the usage `PSA_KEY_USAGE_DERIVE`, and PSA must support HKDF (`PSA_WANT_ALG_HKDF`). The Sender and Recipient Keys are then derived into volatile PSA keys. Call `oscore_context_deinit()` to destroy them before the context is initialized again, e.g., after a new EDHOC run, or discarded.
 
 <img src="oscore_usage.svg" alt="drawing" width="600"/>
 

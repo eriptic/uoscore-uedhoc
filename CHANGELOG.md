@@ -38,6 +38,11 @@ version tags.
   label and context chosen by the application (RFC 9528 Section 4.2.1).
   `edhoc_exporter()` takes only the labels of `enum export_label` and an
   empty context ([#103]).
+- OSCORE: the master secret can be given as a PSA key ID
+  (`master_secret_id` in `struct oscore_init_params`, Mbed TLS only). The
+  Sender and Recipient Keys are then derived into volatile PSA keys, so no
+  key bytes are held in RAM. New `oscore_context_deinit()` releases them.
+  See the README for the PSA configuration it needs ([#98]).
 
 ### Fixed
 - EDHOC: a static DH public key given as an uncompressed P-256 point (65
@@ -193,3 +198,4 @@ version tags.
 [#103]: https://github.com/eriptic/uoscore-uedhoc/pull/103
 [#102]: https://github.com/eriptic/uoscore-uedhoc/pull/102
 [#106]: https://github.com/eriptic/uoscore-uedhoc/pull/106
+[#98]: https://github.com/eriptic/uoscore-uedhoc/pull/98
