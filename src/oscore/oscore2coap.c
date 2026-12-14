@@ -211,6 +211,12 @@ static inline enum err o_coap_pkg_generate(struct byte_array *decrypted_payload,
 					    &E_options_cnt,
 					    &unprotected_o_coap_payload));
 
+	for (uint8_t i = 0; i < E_options_cnt; i++) {
+		if (E_options[i].option_number == OSCORE) {
+			return not_supported_feature;
+		}
+	}
+
 	/* Copy each items from OSCORE packet to CoAP packet */
 	/* Header */
 	out->header.ver = oscore_pkt->header.ver;

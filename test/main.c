@@ -84,6 +84,8 @@
 #define T_MESSAGE_CDDL 68
 #define T14_OSCORE_MASTER_SECRET_KEY_ID 69
 #define T505_OSCORE_CONTEXT_DEINIT 70
+#define T15_OSCORE_CLIENT_REFUSES_NESTED_OSCORE 79
+#define T16_OSCORE_SERVER_REFUSES_NESTED_OSCORE 80
 
 // if this macro is defined all tests will be executed
  #define EXECUTE_ALL_TESTS
@@ -193,6 +195,18 @@ ZTEST(uoscore_uedhoc, t13_oscore_long_ids)
 ZTEST(uoscore_uedhoc, t14_oscore_master_secret_key_id)
 {
 	skip(T14_OSCORE_MASTER_SECRET_KEY_ID, t14_oscore_master_secret_key_id);
+}
+
+ZTEST(uoscore_uedhoc, t15_oscore_client_refuses_nested_oscore)
+{
+	skip(T15_OSCORE_CLIENT_REFUSES_NESTED_OSCORE,
+	     t15_oscore_client_refuses_nested_oscore);
+}
+
+ZTEST(uoscore_uedhoc, t16_oscore_server_refuses_nested_oscore)
+{
+	skip(T16_OSCORE_SERVER_REFUSES_NESTED_OSCORE,
+	     t16_oscore_server_refuses_nested_oscore);
 }
 
 ZTEST(uoscore_uedhoc, t100_oscore)
