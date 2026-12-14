@@ -12,6 +12,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 
+#include "edhoc/buffer_sizes.h"
 #include "edhoc/retrieve_cred.h"
 #include "edhoc/plaintext.h"
 #include "edhoc/signature_or_mac_msg.h"
@@ -70,29 +71,15 @@ static enum err kid2id_cred(const void *id, uint32_t id_len,
  */
 static enum err kid_int2id_cred(int32_t kid_int, struct byte_array *id_cred_x)
 {
-	if (kid_int >= -24 && kid_int <= 23) {
-		/* The int stands for the byte string that holds its CBOR
-		 * encoding (RFC 9528 Section 3.3.2). */
-		BYTE_ARRAY_NEW(kid_bstr, 1, 1);
-		TRY(encode_int(&kid_int, 1, &kid_bstr));
-		return kid2id_cred(kid_bstr.ptr, kid_bstr.len, id_cred_x);
+	if (kid_int < -24 || kid_int > 23) {
+		return cbor_decoding_error;
 	}
 
-	/* Not a valid compact kid in RFC 9528; keep the int, as in drafts
-	 * before RFC 9528. */
-	struct id_cred_x_map map = { 0 };
-	size_t payload_len_out;
-
-	map.id_cred_x_map_kid_present = true;
-	map.id_cred_x_map_kid.id_cred_x_map_kid_choice =
-		id_cred_x_map_kid_int_c;
-	map.id_cred_x_map_kid.id_cred_x_map_kid_int = kid_int;
-	TRY_EXPECT(cbor_encode_id_cred_x_map(id_cred_x->ptr, id_cred_x->len,
-					     &map, &payload_len_out),
-		   0);
-	id_cred_x->len = (uint32_t)payload_len_out;
-
-	return ok;
+	/* The int stands for the byte string that holds its CBOR encoding
+	 * (RFC 9528 Section 3.3.2). */
+	BYTE_ARRAY_NEW(kid_bstr, 1, 1);
+	TRY(encode_int(&kid_int, 1, &kid_bstr));
+	return kid2id_cred(kid_bstr.ptr, kid_bstr.len, id_cred_x);
 }
 
 /**
@@ -181,6 +168,10 @@ enum err plaintext_split(struct byte_array *ptxt, struct byte_array *c_r,
 			TRY(_memcpy_s(c_r->ptr, c_r->len, str.value,
 				      (uint32_t)str.len));
 			c_r->len = (uint32_t)str.len;
+			/*this byte string has to be sent as an int*/
+			if (c_x_is_encoded_int(c_r)) {
+				return cbor_decoding_error;
+			}
 		} else {
 			/*provide C_R in encoded form if it was an int*/
 			/*this is how it C_R was chosen by the responder*/
@@ -201,10 +192,23 @@ enum err plaintext_split(struct byte_array *ptxt, struct byte_array *c_r,
 			      id_cred_len));
 		id_cred_x->len = id_cred_len;
 		state->payload = id_cred_end;
+
+		/*A map with a single 'kid' has to be sent in compact form*/
+		BYTE_ARRAY_NEW(kid, KID_SIZE, KID_SIZE);
+		TRY(id_cred2kid(id_cred_x, &kid));
+		if (kid.len != 0) {
+			return cbor_decoding_error;
+		}
 	} else if (zcbor_bstr_decode(state, &str)) {
 		/*Note that if ID_CRED_x contains a single 'kid' parameter,
 		i.e., ID_CRED_x = { 4 : kid_x }, only the byte string kid_x
 		is conveyed in the plaintext encoded as a bstr or int*/
+		uint8_t first_byte = (str.len == 0) ? 0xff : str.value[0];
+		const struct byte_array first = BYTE_ARRAY_INIT(&first_byte, 1);
+
+		if ((str.len == 1) && c_x_is_encoded_int(&first)) {
+			return cbor_decoding_error;
+		}
 		TRY(kid2id_cred(str.value, (uint32_t)str.len, id_cred_x));
 	} else {
 		TRY_EXPECT(zcbor_int32_decode(state, &value), true);

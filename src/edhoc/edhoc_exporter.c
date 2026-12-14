@@ -41,3 +41,14 @@ enum err edhoc_exporter(enum hash_alg app_hash_alg, enum export_label label,
 {
 	return edhoc_kdf(app_hash_alg, prk_exporter, label, &NULL_ARRAY, out);
 }
+
+enum err edhoc_exporter_context(enum hash_alg app_hash_alg, uint32_t label,
+				struct byte_array *context,
+				struct byte_array *prk_exporter,
+				struct byte_array *out)
+{
+	if (NULL == context) {
+		context = &NULL_ARRAY;
+	}
+	return edhoc_kdf(app_hash_alg, prk_exporter, label, context, out);
+}

@@ -65,14 +65,23 @@
 #define TEST_EDHOC_INITIATOR_EMPTY_C_R 49
 #define TEST_EDHOC_RESPONDER_EMPTY_C_R 50
 #define T_RETRIEVE_CRED_UNCOMPRESSED_G 51
-#define T_ID_CRED_MAP_PLAINTEXT_SPLIT 62
-#define T_ID_CRED_MAP_NESTING 63
-#define T_MESSAGE_4_EAD 61
-#define T_MESSAGE_3_LARGER_THAN_MESSAGE_2 60
-#define T12_OSCORE_SERVER_REPLAY_MULTI_BYTE_PIV 52
-#define T_ERROR_MESSAGE_ENCODING 64
-#define T_ERROR_MESSAGE_EXCHANGE 65
-#define TEST_EDHOC_RESPONDER_ERROR_MESSAGE 66
+#define T_ID_CRED_MAP_PLAINTEXT_SPLIT 52
+#define T_ID_CRED_MAP_NESTING 53
+#define T_MESSAGE_4_EAD 54
+#define T_MESSAGE_3_LARGER_THAN_MESSAGE_2 55
+#define T_MESSAGE_4_LARGER_THAN_MESSAGE_3 56
+#define T_RETRIEVE_CALLBACK 57
+#define T12_OSCORE_SERVER_REPLAY_MULTI_BYTE_PIV 58
+#define T_ERROR_MESSAGE_ENCODING 59
+#define T_ERROR_MESSAGE_EXCHANGE 60
+#define TEST_EDHOC_RESPONDER_ERROR_MESSAGE 61
+#define T_IDENTIFIER_ENCODING 62
+#define T_EXPORTER_CONTEXT 63
+#define T25_OSCORE_SERVER_UNKNOWN_COAP_VERSION 64
+#define T26_OSCORE_EMPTY_MESSAGES 65
+#define T13_OSCORE_LONG_IDS 66
+#define T_SECURE_ZERO 67
+#define T_MESSAGE_CDDL 68
 
 // if this macro is defined all tests will be executed
  #define EXECUTE_ALL_TESTS
@@ -172,6 +181,11 @@ ZTEST(uoscore_uedhoc, t12_oscore)
 {
 	skip(T12_OSCORE_SERVER_REPLAY_MULTI_BYTE_PIV,
 	     t12_oscore_server_replay_multi_byte_piv);
+}
+
+ZTEST(uoscore_uedhoc, t13_oscore_long_ids)
+{
+	skip(T13_OSCORE_LONG_IDS, t13_oscore_long_ids);
 }
 
 ZTEST(uoscore_uedhoc, t100_oscore)
@@ -385,6 +399,16 @@ ZTEST(uoscore_uedhoc, t_retrieve_cred_uncompressed_g)
 	skip(T_RETRIEVE_CRED_UNCOMPRESSED_G, t_retrieve_cred_uncompressed_g);
 }
 
+ZTEST(uoscore_uedhoc, t_secure_zero)
+{
+	skip(T_SECURE_ZERO, t_secure_zero);
+}  
+  
+ZTEST(uoscore_uedhoc, t_message_cddl)
+{
+	skip(T_MESSAGE_CDDL, t_message_cddl);
+}
+
 ZTEST(uoscore_uedhoc, t_id_cred_map_plaintext_split)
 {
 	skip(T_ID_CRED_MAP_PLAINTEXT_SPLIT, t_id_cred_map_plaintext_split);
@@ -420,6 +444,39 @@ ZTEST(uoscore_uedhoc, test_edhoc_responder_error_message)
 {
 	skip(TEST_EDHOC_RESPONDER_ERROR_MESSAGE,
 	     test_edhoc_responder_error_message);
+}
+  
+#ifdef MESSAGE_4
+ZTEST(uoscore_uedhoc, t_message_4_larger_than_message_3)
+{
+	skip(T_MESSAGE_4_LARGER_THAN_MESSAGE_3,
+	     t_message_4_larger_than_message_3);
+}
+#endif
+
+ZTEST(uoscore_uedhoc, t_identifier_encoding)
+{
+	skip(T_IDENTIFIER_ENCODING, t_identifier_encoding);
+}  
+  
+ZTEST(uoscore_uedhoc, t_exporter_context)
+{
+	skip(T_EXPORTER_CONTEXT, t_exporter_context);
+}  
+  
+ZTEST(uoscore_uedhoc, t25_oscore_server_unknown_coap_version)
+{
+	skip(T25_OSCORE_SERVER_UNKNOWN_COAP_VERSION, t25_oscore_server_unknown_coap_version);
+}
+
+ZTEST(uoscore_uedhoc, t26_oscore_empty_messages)
+{
+	skip(T26_OSCORE_EMPTY_MESSAGES, t26_oscore_empty_messages);
+}  
+  
+ZTEST(uoscore_uedhoc, t_retrieve_callback)
+{
+	skip(T_RETRIEVE_CALLBACK, t_retrieve_callback);
 }
 
 /*
