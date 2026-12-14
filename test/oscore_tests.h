@@ -29,6 +29,7 @@ void t13_oscore_long_ids(void);
 void t14_oscore_master_secret_key_id(void);
 void t15_oscore_client_refuses_nested_oscore(void);
 void t16_oscore_server_refuses_nested_oscore(void);
+void t17_oscore_long_id_context(void);
 
 /*unit tests*/
 void t100_inner_outer_option_split__no_special_options(void);
