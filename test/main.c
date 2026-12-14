@@ -79,6 +79,8 @@
 #define T13_OSCORE_LONG_IDS 53
 #define T_SECURE_ZERO 55
 #define T_MESSAGE_CDDL 56
+#define T14_OSCORE_MASTER_SECRET_KEY_ID 57
+#define T505_OSCORE_CONTEXT_DEINIT 54
 
 // if this macro is defined all tests will be executed
  #define EXECUTE_ALL_TESTS
@@ -183,6 +185,11 @@ ZTEST(uoscore_uedhoc, t12_oscore)
 ZTEST(uoscore_uedhoc, t13_oscore_long_ids)
 {
 	skip(T13_OSCORE_LONG_IDS, t13_oscore_long_ids);
+}
+
+ZTEST(uoscore_uedhoc, t14_oscore_master_secret_key_id)
+{
+	skip(T14_OSCORE_MASTER_SECRET_KEY_ID, t14_oscore_master_secret_key_id);
 }
 
 ZTEST(uoscore_uedhoc, t100_oscore)
@@ -301,6 +308,11 @@ ZTEST(uoscore_uedhoc, t502_oscore)
 ZTEST(uoscore_uedhoc, t503_oscore)
 {
 	skip(T503_DERIVE_CORNER_CASE, t503_derive_corner_case);
+}
+
+ZTEST(uoscore_uedhoc, t505_oscore)
+{
+	skip(T505_OSCORE_CONTEXT_DEINIT, t505_oscore_context_deinit);
 }
 
 ZTEST(uoscore_uedhoc, t600_oscore)
