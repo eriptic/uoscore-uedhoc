@@ -286,7 +286,7 @@ static enum err
 initiator_run(struct runtime_context *rc,
 	      const struct edhoc_initiator_context *c,
 	      struct cred_array *cred_r_array, struct byte_array *c_r_bytes,
-	      struct byte_array *prk_out,
+	      struct byte_array *prk_out, struct byte_array *err_msg,
 	      enum err (*tx)(void *sock, struct byte_array *data),
 	      enum err (*rx)(void *sock, struct byte_array *data),
 	      enum err (*ead_process)(void *params, struct byte_array *ead24))
@@ -297,33 +297,33 @@ initiator_run(struct runtime_context *rc,
 
 	/*receive message 2*/
 	PRINT_MSG("waiting to receive message 2...\n");
-	rc.msg.len = sizeof(rc.msg_buf);
-	TRY(rx(c->sock, &rc.msg));
-	if (is_error_message(&rc.msg)) {
-		return error_message_take(&rc.msg, err_msg);
+	rc->msg.len = sizeof(rc->msg_buf);
+	TRY(rx(c->sock, &rc->msg));
+	if (is_error_message(&rc->msg)) {
+		return error_message_take(&rc->msg, err_msg);
 	}
 
 	/*create and send message 3*/
-	enum err r = msg3_gen(c, &rc, cred_r_array, c_r_bytes, prk_out);
+	enum err r = msg3_gen(c, rc, cred_r_array, c_r_bytes, prk_out);
 	if (r == ok) {
-		r = ead_process(c->params_ead_process, &rc.ead);
+		r = ead_process(c->params_ead_process, &rc->ead);
 	}
 	if (r != ok) {
 		return error_message_report(r, NULL, err_msg, c->sock, tx);
 	}
-	TRY(tx(c->sock, &rc.msg));
+	TRY(tx(c->sock, &rc->msg));
 
 	/*receive message 4*/
 #ifdef MESSAGE_4
 	PRINT_MSG("waiting to receive message 4...\n");
-	rc.msg.len = sizeof(rc.msg_buf);
-	TRY(rx(c->sock, &rc.msg));
-	if (is_error_message(&rc.msg)) {
-		return error_message_take(&rc.msg, err_msg);
+	rc->msg.len = sizeof(rc->msg_buf);
+	TRY(rx(c->sock, &rc->msg));
+	if (is_error_message(&rc->msg)) {
+		return error_message_take(&rc->msg, err_msg);
 	}
-	r = msg4_process(&rc);
+	r = msg4_process(rc);
 	if (r == ok) {
-		r = ead_process(c->params_ead_process, &rc.ead);
+		r = ead_process(c->params_ead_process, &rc->ead);
 	}
 	if (r != ok) {
 		return error_message_report(r, NULL, err_msg, c->sock, tx);
@@ -344,7 +344,7 @@ enum err edhoc_initiator_run_extended(
 	runtime_context_init(&rc);
 
 	enum err r = initiator_run(&rc, c, cred_r_array, c_r_bytes, prk_out,
-				   tx, rx, ead_process);
+				   err_msg, tx, rx, ead_process);
 	secure_zero(&rc, sizeof(rc));
 	if (r != ok) {
 		secure_zero(prk_out->ptr, prk_out->len);
