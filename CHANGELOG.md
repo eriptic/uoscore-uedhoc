@@ -63,6 +63,10 @@ version tags.
   process ([#96]).
 - EDHOC: the initiator now encodes a message_3 larger than the message_2 it
   received. It reported success but sent a truncated message_3 ([#89], [#92]).
+- EDHOC: the responder now encodes a message_4 larger than the message_3 it
+  received, e.g. one with a large EAD_4. It used the length of message_3 as
+  the space for message_4, so encoding failed and the handshake ended with an
+  error after message_3 ([#105]).
 - OSCORE: with `VLA` defined, a buffer of size 0 is no longer declared as a
   zero-length array, which is undefined behavior in C. `coap_serialize()`
   declared one for a CoAP message without options ([#106]).
@@ -184,6 +188,7 @@ version tags.
 [#89]: https://github.com/eriptic/uoscore-uedhoc/issues/89
 [#92]: https://github.com/eriptic/uoscore-uedhoc/pull/92
 [#91]: https://github.com/eriptic/uoscore-uedhoc/pull/91
+[#105]: https://github.com/eriptic/uoscore-uedhoc/pull/105
 [#104]: https://github.com/eriptic/uoscore-uedhoc/pull/104
 [#103]: https://github.com/eriptic/uoscore-uedhoc/pull/103
 [#102]: https://github.com/eriptic/uoscore-uedhoc/pull/102
