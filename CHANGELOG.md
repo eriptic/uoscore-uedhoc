@@ -111,6 +111,9 @@ version tags.
 - EDHOC: trailing bytes after message_2, message_3 and message_4, and a G_X of
   the wrong length are rejected (RFC 9528 Section 9.8).
 - EDHOC: an int `kid` outside -24..23 is rejected (RFC 9528 Section 3.5.3.2).
+- OSCORE: a message that already has an OSCORE option is refused, both by
+  `coap2oscore()` and inside the decrypted message in `oscore2coap()`
+  (RFC 8613 Section 4.1.3.7) ([#110]).
 - EDHOC: EAD_1, EAD_2, EAD_3 and EAD_4 are handled as sequences of EAD items
   (RFC 9528 Section 3.8). The initiator wrapped EAD_1 in a byte string, the
   responder ignored an EAD_1 sent as items, and both sides dropped EAD_2 and
@@ -221,6 +224,7 @@ version tags.
 [#108]: https://github.com/eriptic/uoscore-uedhoc/pull/108
 [#107]: https://github.com/eriptic/uoscore-uedhoc/pull/107
 [#105]: https://github.com/eriptic/uoscore-uedhoc/pull/105
+[#110]: https://github.com/eriptic/uoscore-uedhoc/pull/110
 [#104]: https://github.com/eriptic/uoscore-uedhoc/pull/104
 [#103]: https://github.com/eriptic/uoscore-uedhoc/pull/103
 [#102]: https://github.com/eriptic/uoscore-uedhoc/pull/102
