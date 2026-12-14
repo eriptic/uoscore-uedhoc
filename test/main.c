@@ -69,8 +69,14 @@
 #define T_ID_CRED_MAP_NESTING 63
 #define T_MESSAGE_4_EAD 61
 #define T_MESSAGE_3_LARGER_THAN_MESSAGE_2 60
+#define T_RETRIEVE_CALLBACK 64
 #define T12_OSCORE_SERVER_REPLAY_MULTI_BYTE_PIV 52
 #define T_EXPORTER_CONTEXT 104
+#define T25_OSCORE_SERVER_UNKNOWN_COAP_VERSION 82
+#define T26_OSCORE_EMPTY_MESSAGES 83
+#define T13_OSCORE_LONG_IDS 53
+#define T_SECURE_ZERO 55
+#define T_MESSAGE_CDDL 56
 
 // if this macro is defined all tests will be executed
  #define EXECUTE_ALL_TESTS
@@ -170,6 +176,11 @@ ZTEST(uoscore_uedhoc, t12_oscore)
 {
 	skip(T12_OSCORE_SERVER_REPLAY_MULTI_BYTE_PIV,
 	     t12_oscore_server_replay_multi_byte_piv);
+}
+
+ZTEST(uoscore_uedhoc, t13_oscore_long_ids)
+{
+	skip(T13_OSCORE_LONG_IDS, t13_oscore_long_ids);
 }
 
 ZTEST(uoscore_uedhoc, t100_oscore)
@@ -383,6 +394,16 @@ ZTEST(uoscore_uedhoc, t_retrieve_cred_uncompressed_g)
 	skip(T_RETRIEVE_CRED_UNCOMPRESSED_G, t_retrieve_cred_uncompressed_g);
 }
 
+ZTEST(uoscore_uedhoc, t_secure_zero)
+{
+	skip(T_SECURE_ZERO, t_secure_zero);
+}  
+  
+ZTEST(uoscore_uedhoc, t_message_cddl)
+{
+	skip(T_MESSAGE_CDDL, t_message_cddl);
+}
+
 ZTEST(uoscore_uedhoc, t_id_cred_map_plaintext_split)
 {
 	skip(T_ID_CRED_MAP_PLAINTEXT_SPLIT, t_id_cred_map_plaintext_split);
@@ -407,6 +428,21 @@ ZTEST(uoscore_uedhoc, t_message_3_larger_than_message_2)
 ZTEST(uoscore_uedhoc, t_exporter_context)
 {
 	skip(T_EXPORTER_CONTEXT, t_exporter_context);
+}  
+  
+ZTEST(uoscore_uedhoc, t25_oscore_server_unknown_coap_version)
+{
+	skip(T25_OSCORE_SERVER_UNKNOWN_COAP_VERSION, t25_oscore_server_unknown_coap_version);
+}
+
+ZTEST(uoscore_uedhoc, t26_oscore_empty_messages)
+{
+	skip(T26_OSCORE_EMPTY_MESSAGES, t26_oscore_empty_messages);
+}  
+  
+ZTEST(uoscore_uedhoc, t_retrieve_callback)
+{
+	skip(T_RETRIEVE_CALLBACK, t_retrieve_callback);
 }
 
 /*
