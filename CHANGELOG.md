@@ -20,6 +20,12 @@ version tags.
   `suites_r`.
 - **Error messages:** an `edhoc_*_run` caller that passes a non-empty `err_msg`
   buffer now gets one extra `tx` when a session fails.
+- **Observe value:** `oscore2coap()` now gives a notification an Observe value
+  from the three least significant bytes of its Partial IV. When the server's
+  Sender Sequence Number is at 0x7FFFFF or more in those bytes, which a uoscore
+  server with the default `OSCORE_SSN_OVERFLOW_VALUE` never reaches, Zephyr's
+  `coap_response_received()` drops the first notification and every later one
+  until the value wraps below 0x7FFFFF. Before, it got only the first one.
 - **EAD on the wire:** EAD_1 is sent as EAD items, no longer wrapped in a
   byte string, and a message_1 with a byte string in its place is rejected.
   `ead_1`, `ead_2`, `ead_3` and `ead_4` in the contexts must hold a sequence of
@@ -111,6 +117,11 @@ version tags.
 - EDHOC: trailing bytes after message_2, message_3 and message_4, and a G_X of
   the wrong length are rejected (RFC 9528 Section 9.8).
 - EDHOC: an int `kid` outside -24..23 is rejected (RFC 9528 Section 3.5.3.2).
+- OSCORE: `oscore2coap()` sets the Observe option of a notification to the
+  three least significant bytes of its Partial IV (RFC 8613 Section 4.1.3.5.2).
+  It was always empty, so Observe clients that order notifications by it, such
+  as Zephyr's `coap_response_received()`, dropped every notification after the
+  first ([#41]).
 - OSCORE: a message that already has an OSCORE option is refused, both by
   `coap2oscore()` and inside the decrypted message in `oscore2coap()`
   (RFC 8613 Section 4.1.3.7) ([#110]).
@@ -230,3 +241,4 @@ version tags.
 [#102]: https://github.com/eriptic/uoscore-uedhoc/pull/102
 [#106]: https://github.com/eriptic/uoscore-uedhoc/pull/106
 [#98]: https://github.com/eriptic/uoscore-uedhoc/pull/98
+[#41]: https://github.com/eriptic/uoscore-uedhoc/issues/41
