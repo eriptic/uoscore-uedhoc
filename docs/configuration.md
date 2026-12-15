@@ -27,17 +27,18 @@ application and the library always use the same values.
 | `UOSCORE_UEDHOC_NVM_SUPPORT` | `CONFIG_UOSCORE_NVM_SUPPORT` | `OSCORE_NVM_SUPPORT` | OFF |
 | `UOSCORE_UEDHOC_VLA` | `CONFIG_UOSCORE_UEDHOC_VLA` | `VLA` | OFF |
 | `UOSCORE_UEDHOC_MESSAGE_4` | `CONFIG_UEDHOC_MESSAGE_4` | `MESSAGE_4` | OFF |
-| `UOSCORE_UEDHOC_UNIT_TEST` | `CONFIG_UOSCORE_UEDHOC_UNIT_TEST` | `UNIT_TEST` | OFF |
+| | `CONFIG_UOSCORE_UEDHOC_UNIT_TEST` (tests only) | `UNIT_TEST` | |
 | `UOSCORE_UEDHOC_<SIZE>` | (header default) | `<SIZE>` | header default |
-| `UOSCORE_UEDHOC_WARNINGS_AS_ERRORS`, `UOSCORE_UEDHOC_ASAN` | `CONFIG_COMPILER_WARNINGS_AS_ERRORS`, `CONFIG_ASAN` | | OFF |
 
 `cmake --list-presets` lists the presets:
 
 - `default`: the library with default options.
-- `legacy-makefile-config`: an example of setting options. It reproduces the
-  values of the former `makefile_config.mk`.
 - `ci`: the CI check. Warnings are errors, and the API headers must be
   self-contained.
+
+Warnings as errors and sanitizers use CMake's own variables, for example
+`-DCMAKE_COMPILE_WARNING_AS_ERROR=ON` or
+`-DCMAKE_C_FLAGS=-fsanitize=address`.
 
 ## Buffer sizes and limits
 

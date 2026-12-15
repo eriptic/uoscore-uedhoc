@@ -21,9 +21,13 @@ version tags.
   Linux sample Makefiles are removed. Build the library with CMake
   (`cmake --preset default && cmake --build --preset default`, or
   `add_subdirectory()` and link `uoscore-uedhoc::uoscore-uedhoc`). The former
-  `makefile_config.mk` settings are named options; the preset
-  `legacy-makefile-config` reproduces their old values. See "Build" and "Use
-  in a project" in the README, and `docs/configuration.md`.
+  `makefile_config.mk` settings are named options. Its old values were
+  `DEBUG_PRINT`, `NVM_SUPPORT`, `EAD_SIZE=0`, `C_I_SIZE=1`, `C_R_SIZE=1`,
+  `ID_CRED_I_SIZE=296`, `ID_CRED_R_SIZE=296`, `CRED_I_SIZE=293`,
+  `CRED_R_SIZE=293`, `SUITES_I_SIZE=2`, `OSCORE_MAX_PLAINTEXT_LEN=1024`,
+  `E_OPTIONS_BUFF_MAX_LEN=100` and `I_OPTIONS_BUFF_MAX_LEN=100`; set them
+  with `-DUOSCORE_UEDHOC_<NAME>=<value>` if you need them. See "Build" and
+  "Use in a project" in the README, and `docs/configuration.md`.
 - **CMake 3.28** or newer is required, the same minimum as Zephyr.
 - **C standard:** the standalone CMake build compiles the library as ISO C17
   without GNU extensions (`-std=c17`), the same as Zephyr. Applications that
@@ -105,8 +109,8 @@ version tags.
   A value that makes the OSCORE option longer than 255 bytes fails the build
   ([#101]).
 - CMake build: top-level `CMakeLists.txt` with one `uoscore-uedhoc` target,
-  named configuration options and `CMakePresets.json` with three presets
-  (`default`, `legacy-makefile-config`, `ci`).
+  named configuration options and `CMakePresets.json` with the presets
+  `default` and `ci`.
 - Twister test scenarios in `test/tests.yaml`. CI runs them with
   `west twister -T test --integration`: nine scenarios on `native_sim` and
   `native_sim/native/64` (`uoscore_uedhoc.debug` is built only).

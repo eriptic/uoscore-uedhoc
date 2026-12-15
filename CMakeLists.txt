@@ -39,9 +39,6 @@ option(UOSCORE_UEDHOC_NVM_SUPPORT
   "Persist the OSCORE sender sequence number; the application implements nvm_write_ssn()/nvm_read_ssn() (OSCORE_NVM_SUPPORT)" OFF)
 option(UOSCORE_UEDHOC_VLA "Size buffers at runtime with variable length arrays (VLA)" OFF)
 option(UOSCORE_UEDHOC_MESSAGE_4 "Use EDHOC message_4 (MESSAGE_4)" OFF)
-option(UOSCORE_UEDHOC_UNIT_TEST "Make static functions visible to unit tests (UNIT_TEST)" OFF)
-option(UOSCORE_UEDHOC_WARNINGS_AS_ERRORS "Treat compiler warnings in the library as errors" OFF)
-option(UOSCORE_UEDHOC_ASAN "Build with AddressSanitizer (also applied to consumers)" OFF)
 option(UOSCORE_UEDHOC_VENDORED_DEPS
   "Build Mbed TLS, zcbor, compact25519 and TinyCrypt from externals/" ${uoscore_uedhoc_IS_TOP_LEVEL})
 
@@ -155,7 +152,7 @@ set_target_properties(uoscore-uedhoc PROPERTIES
 # Macros used by headers in include/ are PUBLIC, so that consumers compile the
 # headers with the same values as the library. Today all of include/ is
 # reachable by consumers; see CMAKE_TUTORIAL.md, section 3.
-foreach(flag IN ITEMS DEBUG_PRINT VLA UNIT_TEST)
+foreach(flag IN ITEMS DEBUG_PRINT VLA)
   if(UOSCORE_UEDHOC_${flag})
     target_compile_definitions(uoscore-uedhoc PUBLIC ${flag})
   endif()
@@ -193,14 +190,3 @@ target_compile_options(uoscore-uedhoc PRIVATE
   "$<$<C_COMPILER_ID:GNU>:${_gnu_warnings}>"
   "$<$<C_COMPILER_ID:Clang,AppleClang>:${_clang_warnings}>"
 )
-# COMPILE_WARNING_AS_ERROR adds the right flag for each compiler and can be
-# overridden with cmake --compile-no-warning-as-error. It is only set to ON
-# here, so a global CMAKE_COMPILE_WARNING_AS_ERROR=ON still applies otherwise.
-if(UOSCORE_UEDHOC_WARNINGS_AS_ERRORS)
-  set_target_properties(uoscore-uedhoc PROPERTIES COMPILE_WARNING_AS_ERROR ON)
-endif()
-
-if(UOSCORE_UEDHOC_ASAN)
-  target_compile_options(uoscore-uedhoc PUBLIC -fsanitize=address -fno-omit-frame-pointer)
-  target_link_options(uoscore-uedhoc PUBLIC -fsanitize=address)
-endif()
