@@ -42,7 +42,7 @@
 				"C_Cpp.intelliSenseEngine": "default",
 				"C_Cpp.default.compileCommands": "${workspaceFolder}/build/test/compile_commands.json",
 				"C_Cpp.default.includePath": [
-					"${workspaceFolder}/inc/**",
+					"${workspaceFolder}/include/**",
 					"/home/ubuntu/zephyrproject/zephyr/include"
 				],
 				"editor.rulers": [

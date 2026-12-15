@@ -11,9 +11,10 @@ if(CONFIG_UOSCORE OR CONFIG_UEDHOC)
 
   zephyr_include_directories(${UOSCORE_UEDHOC_INCLUDE_DIR})
 
-  # These macros change headers in inc/. zephyr_compile_definitions() applies
-  # them to the application too, so both compile the headers the same way.
-  # zephyr_library_compile_definitions() would apply them to the library only.
+  # These macros change headers in include/. zephyr_compile_definitions()
+  # applies them to the application too, so both compile the headers the same
+  # way. zephyr_library_compile_definitions() would apply them to the library
+  # only.
   zephyr_compile_definitions_ifdef(CONFIG_UOSCORE_NVM_SUPPORT OSCORE_NVM_SUPPORT)
   zephyr_compile_definitions_ifdef(CONFIG_UOSCORE_UEDHOC_VLA VLA)
   zephyr_compile_definitions_ifdef(CONFIG_UOSCORE_UEDHOC_UNIT_TEST UNIT_TEST)

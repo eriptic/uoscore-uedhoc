@@ -12,6 +12,11 @@ version tags.
 
 ### Upgrade notes
 
+- **Include directory:** the headers moved from `inc/` to `include/`. Projects
+  that link the CMake target `uoscore-uedhoc::uoscore-uedhoc` or use the
+  Zephyr module get the new path automatically. Projects that set the include
+  path by hand (e.g. `-I uoscore-uedhoc/inc`) must change it to
+  `uoscore-uedhoc/include`. The `#include` lines don't change.
 - **Build system:** the top-level `Makefile`, `makefile_config.mk` and the
   Linux sample Makefiles are removed. Build the library with CMake
   (`cmake --preset default && cmake --build --preset default`, or

@@ -47,13 +47,13 @@ option(UOSCORE_UEDHOC_VENDORED_DEPS
 
 # Buffer sizes and limits. Empty means: keep the default from the header.
 set(UOSCORE_UEDHOC_SIZE_OPTIONS
-  # inc/edhoc/buffer_sizes.h
+  # include/edhoc/buffer_sizes.h
   EAD_SIZE C_I_SIZE C_R_SIZE ID_CRED_I_SIZE ID_CRED_R_SIZE CRED_I_SIZE
   CRED_R_SIZE SUITES_I_SIZE
-  # inc/oscore.h
+  # include/oscore.h
   OSCORE_MAX_PLAINTEXT_LEN E_OPTIONS_BUFF_MAX_LEN I_OPTIONS_BUFF_MAX_LEN
   K_SSN_NVM_STORE_INTERVAL F_NVM_MAX_WRITE_FAILURE
-  # inc/oscore/*.h
+  # include/oscore/*.h
   OSCORE_INTERACTIONS_COUNT OSCORE_SERVER_REPLAY_WINDOW_SIZE
   OSCORE_MAX_URI_PATH_LEN MAX_KID_CONTEXT_LEN
 )
@@ -127,9 +127,9 @@ endif()
 add_library(uoscore-uedhoc STATIC ${_sources})
 add_library(uoscore-uedhoc::uoscore-uedhoc ALIAS uoscore-uedhoc)
 
-# The header set lists the public API headers. Its base directory inc/ becomes
-# the PUBLIC include directory (all of inc/ is reachable until the internal
-# headers move out, see CMAKE_TUTORIAL.md section 3.5). With
+# The header set lists the public API headers. Its base directory include/
+# becomes the PUBLIC include directory (all of include/ is reachable until the
+# internal headers move out, see CMAKE_TUTORIAL.md section 3.5). With
 # CMAKE_VERIFY_INTERFACE_HEADER_SETS=ON (CI presets), the target
 # all_verify_interface_header_sets checks that each API header is
 # self-contained: for every header it compiles a generated .c file that
@@ -152,9 +152,9 @@ set_target_properties(uoscore-uedhoc PROPERTIES
   C_STANDARD_REQUIRED ON
   C_EXTENSIONS OFF)
 
-# Macros used by headers in inc/ are PUBLIC, so that consumers compile the
-# headers with the same values as the library. Today all of inc/ is reachable
-# by consumers; see CMAKE_TUTORIAL.md, section 3.
+# Macros used by headers in include/ are PUBLIC, so that consumers compile the
+# headers with the same values as the library. Today all of include/ is
+# reachable by consumers; see CMAKE_TUTORIAL.md, section 3.
 foreach(flag IN ITEMS DEBUG_PRINT VLA UNIT_TEST)
   if(UOSCORE_UEDHOC_${flag})
     target_compile_definitions(uoscore-uedhoc PUBLIC ${flag})

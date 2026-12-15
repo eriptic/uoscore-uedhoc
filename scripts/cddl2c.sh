@@ -14,7 +14,7 @@
 ZCBOR="../externals/zcbor/zcbor/zcbor.py"
 MODELS_PATH="../cddl_models"
 SRC="../src/cbor"
-INC="../inc/cbor"
+INC="../include/cbor"
 INC_PATH_IN_C_FILES="cbor/"
 
 

@@ -85,7 +85,7 @@ The repository contains a VS Code dev container with Zephyr, the Zephyr SDK and 
 .
 |---cddl_models/
 |---externals/
-|---inc/
+|---include/
 |---samples/
 |---scripts/
 |---src/
@@ -94,7 +94,7 @@ The repository contains a VS Code dev container with Zephyr, the Zephyr SDK and 
 ```
 * The folder `cddl_models` contains CDDL models for all CBOR structures.
 * The folder `externals` contains the external libraries and tools as git submodules.
-* The folder `inc` contains all header file.
+* The folder `include` contains all header file.
 * The folder `samples` contains some usage examples.
 * The folder `scripts` contains scripts for generatinc C code from CDDL models and converting the json formatted EDHOC test vectors to a C header
 * The folder `src` contains all source file.
@@ -243,7 +243,7 @@ the application and the library always use the same values.
 | `UOSCORE_UEDHOC_<SIZE>` | (header default) | `<SIZE>` | header default |
 | `UOSCORE_UEDHOC_WARNINGS_AS_ERRORS`, `UOSCORE_UEDHOC_ASAN` | `CONFIG_COMPILER_WARNINGS_AS_ERRORS`, `CONFIG_ASAN` | | OFF |
 
-`<SIZE>` is one of the buffer sizes in `inc/edhoc/buffer_sizes.h` (`EAD_SIZE`,
+`<SIZE>` is one of the buffer sizes in `include/edhoc/buffer_sizes.h` (`EAD_SIZE`,
 `C_I_SIZE`, `C_R_SIZE`, `ID_CRED_I_SIZE`, `ID_CRED_R_SIZE`, `CRED_I_SIZE`,
 `CRED_R_SIZE`, `SUITES_I_SIZE`) or an OSCORE limit (`OSCORE_MAX_PLAINTEXT_LEN`,
 `E_OPTIONS_BUFF_MAX_LEN`, `I_OPTIONS_BUFF_MAX_LEN`, `K_SSN_NVM_STORE_INTERVAL`,
