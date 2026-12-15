@@ -94,11 +94,16 @@ version tags.
   Sender and Recipient Keys are then derived into volatile PSA keys, so no
   key bytes are held in RAM. New `oscore_context_deinit()` releases them.
   See the README for the PSA configuration it needs ([#98]).
+- OSCORE: `MAX_KID_CONTEXT_LEN` (default 8) can be set at build time, e.g. to
+  16 for the ID Context of RFC 8613 Appendix B.2
+  (`UOSCORE_UEDHOC_MAX_KID_CONTEXT_LEN` in CMake). `MAX_INFO_LEN` follows it.
+  A value that makes the OSCORE option longer than 255 bytes fails the build
+  ([#101]).
 - CMake build: top-level `CMakeLists.txt` with one `uoscore-uedhoc` target,
   named configuration options and `CMakePresets.json` with three presets
   (`default`, `legacy-makefile-config`, `ci`).
 - Twister test scenarios in `test/tests.yaml`. CI runs them with
-  `west twister -T test --integration`: eight scenarios on `native_sim` and
+  `west twister -T test --integration`: nine scenarios on `native_sim` and
   `native_sim/native/64` (`uoscore_uedhoc.debug` is built only).
 - `test/overlay-debug.conf`: turns on the debug output of the library and the
   tests for development, e.g.
@@ -330,6 +335,7 @@ version tags.
 [#107]: https://github.com/eriptic/uoscore-uedhoc/pull/107
 [#105]: https://github.com/eriptic/uoscore-uedhoc/pull/105
 [#110]: https://github.com/eriptic/uoscore-uedhoc/pull/110
+[#101]: https://github.com/eriptic/uoscore-uedhoc/pull/101
 [#104]: https://github.com/eriptic/uoscore-uedhoc/pull/104
 [#103]: https://github.com/eriptic/uoscore-uedhoc/pull/103
 [#102]: https://github.com/eriptic/uoscore-uedhoc/pull/102

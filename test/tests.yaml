@@ -52,6 +52,16 @@ tests:
       - CONFIG_UOSCORE_UEDHOC_VLA=y
       - CONFIG_UEDHOC_MESSAGE_4=y
 
+  # ID Context of 16 bytes (RFC 8613 Appendix B.2). MAX_KID_CONTEXT_LEN is a
+  # header default without a Kconfig symbol; EXTRA_CFLAGS applies it to the
+  # library and the tests.
+  uoscore_uedhoc.asan.kid_context_16:
+    arch_allow: posix
+    extra_args:
+      - EXTRA_CFLAGS=-DMAX_KID_CONTEXT_LEN=16
+    extra_configs:
+      - CONFIG_ASAN=y
+
   # Debug output (overlay-debug.conf) is only built, never run.
   uoscore_uedhoc.debug:
     build_only: true

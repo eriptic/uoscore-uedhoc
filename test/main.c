@@ -86,6 +86,7 @@
 #define T505_OSCORE_CONTEXT_DEINIT 70
 #define T15_OSCORE_CLIENT_REFUSES_NESTED_OSCORE 79
 #define T16_OSCORE_SERVER_REFUSES_NESTED_OSCORE 80
+#define T17_OSCORE_LONG_ID_CONTEXT 81
 #define T_EAD_1_ITEMS_SENT 71
 #define T_EAD_1_CRITICAL_ITEM_NOT_DROPPED 72
 #define T_EAD_NULL_CALLBACK 73
@@ -215,6 +216,11 @@ ZTEST(uoscore_uedhoc, t16_oscore_server_refuses_nested_oscore)
 {
 	skip(T16_OSCORE_SERVER_REFUSES_NESTED_OSCORE,
 	     t16_oscore_server_refuses_nested_oscore);
+}
+
+ZTEST(uoscore_uedhoc, t17_oscore_long_id_context)
+{
+	skip(T17_OSCORE_LONG_ID_CONTEXT, t17_oscore_long_id_context);
 }
 
 ZTEST(uoscore_uedhoc, t100_oscore)

@@ -25,6 +25,7 @@ This command is the one CI runs. It builds and runs every configuration on
 | `uoscore_uedhoc.asan.vla`            | AddressSanitizer and variable-length arrays          | `native_sim` only |
 | `uoscore_uedhoc.asan.message_4`      | AddressSanitizer and EDHOC message 4                 | `native_sim` only |
 | `uoscore_uedhoc.asan.vla_message_4`  | AddressSanitizer, variable-length arrays, message 4  | `native_sim` only |
+| `uoscore_uedhoc.asan.kid_context_16` | AddressSanitizer, `MAX_KID_CONTEXT_LEN=16`           | `native_sim` only |
 | `uoscore_uedhoc.debug`               | Debug output (build only, not run)                   | all              |
 
 ## Run all configurations on a board

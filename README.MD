@@ -248,7 +248,9 @@ the application and the library always use the same values.
 `CRED_R_SIZE`, `SUITES_I_SIZE`) or an OSCORE limit (`OSCORE_MAX_PLAINTEXT_LEN`,
 `E_OPTIONS_BUFF_MAX_LEN`, `I_OPTIONS_BUFF_MAX_LEN`, `K_SSN_NVM_STORE_INTERVAL`,
 `F_NVM_MAX_WRITE_FAILURE`, `OSCORE_INTERACTIONS_COUNT`,
-`OSCORE_SERVER_REPLAY_WINDOW_SIZE`, `OSCORE_MAX_URI_PATH_LEN`). The preset
+`OSCORE_SERVER_REPLAY_WINDOW_SIZE`, `OSCORE_MAX_URI_PATH_LEN`,
+`MAX_KID_CONTEXT_LEN`). In Zephyr, set them with `EXTRA_CFLAGS`, e.g.
+`west build ... -- -DEXTRA_CFLAGS=-DMAX_KID_CONTEXT_LEN=16`. The preset
 `legacy-makefile-config` reproduces the values of the former `makefile_config.mk`.
 
 Mbed TLS (PSA Crypto) is always required; `TINYCRYPT` and `COMPACT25519` add
