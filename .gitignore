@@ -1,14 +1,15 @@
-misk
+# Build output
 build
-build_lib_test
 build_reports
+twister-out*
 *.log
+
+# Local configuration
+CMakeUserPresets.json
+.devcontainer/host_ids
 .vscode
 *.cproject
 *.project
-TODO.MD
-REFACTROING.MD
-CMakeUserPresets.json
-twister-out*
+
+# Personal notes, not part of the repository
 _gitignored
-.devcontainer/host_ids
