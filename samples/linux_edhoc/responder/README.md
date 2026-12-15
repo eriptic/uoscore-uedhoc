@@ -1,27 +1,11 @@
-# CoAP Client running on debian 9 host
+# EDHOC responder (Linux)
 
-## Abstract
+A CoAP server that runs EDHOC as responder at `/.well-known/edhoc` on `127.0.0.1:5683`. Use it with [../initiator](../initiator).
 
-A CoAP ([RFC7252](https://tools.ietf.org/html/rfc7252)) server exposing a /.well-known/edhoc resource. To be used together with an edhoc initiator sample (edhoc_device/initiator or edhoc_linux/initiator).
+The sample builds cantcoap (CoAP) and the library's dependencies from
+`externals/`, see [linux_sample.cmake](../../linux_sample.cmake).
 
-## Set Up
-
-* a BLE enabled board (e.g. nRF52832) communicating with a linux client over an IPv6 over BLE border router. To initialize the border router run: "sudo z_con -y 2 -d <MAC_ADDRESS>".
-
-## Dependencies on Other Software Components 
-
-* [tinycbor](https://github.com/zephyrproject-rtos/tinycbor) - a CBOR library
-  * provided as git submodule in /externals/tinycbor
-* [cantcoap](https://github.com/staropram/cantcoap) - a CoAP library
-  * provided as git submodule in externals/cantcoap
-
-## Build and Run
-
-* IPv6 setup:
- * start up device and initialize border router as described in "Set Up"
-
-
-Then build and run:
+## Build and run
 
 ```sh
 cmake -S . -B build
@@ -29,3 +13,4 @@ cmake --build build
 ./build/responder
 ```
 
+Start it before the initiator.

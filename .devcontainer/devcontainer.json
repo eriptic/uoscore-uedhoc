@@ -24,8 +24,8 @@
 		"source=${localEnv:HOME}/.ssh,target=/home/ubuntu/.ssh,type=bind,readonly",
 		"source=${localEnv:HOME}/.gitconfig,target=/home/ubuntu/.gitconfig,type=bind"
 	],
-	// Host networking so the CoAP samples can reach boards connected via
-	// IPv6 over BLE (see scripts/ble_connect.sh) and the Linux samples.
+	// Host networking so the CoAP samples can reach boards on the host's
+	// network.
 	"runArgs": [
 		"--hostname=devcontainer",
 		"--network=host",

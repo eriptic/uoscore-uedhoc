@@ -107,13 +107,18 @@ See [docs/configuration.md](docs/configuration.md).
 
 ## Samples
 
-[samples/](samples) has Linux samples for OSCORE, EDHOC, and EDHOC followed by
-OSCORE, and Zephyr samples for EDHOC. Each Linux sample is a CMake project:
+[samples/](samples) has:
 
-```bash
-cmake -S samples/linux_oscore/server -B build/samples/linux_oscore_server -G Ninja
-cmake --build build/samples/linux_oscore_server
-```
+- Linux samples for OSCORE, EDHOC, and EDHOC followed by OSCORE. Each one is
+  a CMake project:
+  ```bash
+  cmake -S samples/linux_oscore/server -B build/samples/linux_oscore_server -G Ninja
+  cmake --build build/samples/linux_oscore_server
+  ```
+- Zephyr samples for EDHOC followed by OSCORE, see
+  [samples/zephyr_edhoc_oscore](samples/zephyr_edhoc_oscore/README.md). On
+  `native_sim` the initiator and the responder talk over the host's loopback
+  interface.
 
 ## Tests
 

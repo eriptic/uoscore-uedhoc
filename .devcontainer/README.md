@@ -53,10 +53,6 @@ west build -p always -b kit_pse84_ai/pse846gps2dbzc4a/m33 -d build/pse84 -T test
 west flash -d build/pse84
 ```
 
-Note: the BLE samples in `samples/zephyr_edhoc/` use IPv6 over BLE
-(`CONFIG_NET_L2_BT`), which is not available in current Zephyr, so they do not
-build with the Zephyr version used by this container.
-
 J-Link, pyOCD, Infineon OpenOCD and probe-rs are installed. The container
 mounts the host `/dev`, so a probe visible on the host is visible in the
 container. udev rules must be installed on the host (Linux/WSL), not in the
@@ -74,8 +70,8 @@ usbipd bind --busid <busid>    # once, elevated
 usbipd attach --wsl --busid <busid>
 ```
 
-The container uses host networking, so the CoAP samples can talk to boards
-connected via IPv6 over BLE (`scripts/ble_connect.sh`, run on the host).
+The container uses host networking, so the CoAP samples can talk to boards on
+the host's network.
 
 ## Adding hardware support
 

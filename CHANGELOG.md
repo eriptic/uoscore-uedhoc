@@ -126,6 +126,13 @@ version tags.
 - Zephyr Kconfig options `UOSCORE_UEDHOC_EXTERNAL_DEPS`, `UOSCORE_UEDHOC_VLA`,
   `UEDHOC_MESSAGE_4`, `UOSCORE_UEDHOC_TINYCRYPT`, `UOSCORE_UEDHOC_COMPACT25519`,
   `UOSCORE_UEDHOC_UNIT_TEST` and `UOSCORE_NVM_CUSTOM`.
+- Zephyr samples `samples/zephyr_edhoc_oscore` (`initiator_client`,
+  `responder_server`): EDHOC followed by an OSCORE request and response. On
+  `native_sim` they talk over the host's loopback interface (native sim
+  offloaded sockets), and they also work with the Linux samples. CI builds and
+  runs them (`test/ci_scripts/test_zephyr_samples.sh`).
+- CI also runs every Monday and can be started by hand, so that changes in
+  Zephyr or the dev container that break the build show up.
 
 ### Changed
 
@@ -171,6 +178,9 @@ version tags.
   scenarios now.
 - `Doxyfile` (not used by any build or CI job) and `test_vectors/old/` (EDHOC
   draft v11 and v14 test vectors).
+- The Zephyr samples `samples/zephyr_edhoc`, which used IPv6 over BLE and no
+  longer built with current Zephyr, and `scripts/ble_connect.sh`. See
+  `samples/zephyr_edhoc_oscore`.
 - test: `MEASURE_LATENCY_ON` and `REPORT_STACK_USAGE`, the OSCORE latency test
   (`t800`) and `test/latency.h`. They were disabled and not built by CI. CI
   measures stack usage with `test/ci_scripts/stack_report_gen.sh`.

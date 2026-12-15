@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+mainmenu "uoscore-uedhoc EDHOC + OSCORE initiator (client) sample"
+
+config SAMPLE_SERVER_ADDR
+	string "IPv4 address of the responder (server)"
+	default "127.0.0.1"
+
+source "Kconfig.zephyr"

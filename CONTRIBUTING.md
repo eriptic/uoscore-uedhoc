@@ -30,6 +30,9 @@ west twister -T test --integration
 
 # Linux samples
 bash test/ci_scripts/test_samples.sh
+
+# Zephyr samples, built and run against each other on native_sim
+bash test/ci_scripts/test_zephyr_samples.sh
 ```
 
 See [test/README.md](test/README.md) for single configurations, hardware

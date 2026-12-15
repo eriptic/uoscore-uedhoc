@@ -1,6 +1,13 @@
 name: build & test
 
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  # Every Monday at 03:00 UTC. The dev container fetches Zephyr's main branch,
+  # so this shows when a change in Zephyr breaks the tests or the samples.
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
 
 jobs:
 # This workflow contains 2 jobs build and test
@@ -46,7 +53,7 @@ jobs:
           path: |
             twister-out/twister.json
             twister-out/twister.xml
-            twister-out/**/uoscore_uedhoc.default/modules/uoscore-uedhoc/*.a
+            twister-out/*/*/workspaces/*/test/uoscore_uedhoc.default/modules/uoscore-uedhoc/*.a
 
 # Build Linux samples
       - name: Build linux samples
@@ -54,6 +61,12 @@ jobs:
            devcontainer exec --workspace-folder . bash -ec '
              cd test/
              bash ci_scripts/test_samples.sh'
+
+# Build the Zephyr samples for native_sim and run them against each other
+      - name: Build and run Zephyr samples
+        run: |
+           devcontainer exec --workspace-folder . bash -ec '
+             bash test/ci_scripts/test_zephyr_samples.sh'
 
 ### Generate ROM report
       - name: Generate ROM report
