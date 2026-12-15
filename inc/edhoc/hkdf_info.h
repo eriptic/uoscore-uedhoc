@@ -43,7 +43,7 @@ enum info_label {
  * @param[out] out 		The result.
  * @return  			Ok or error code.
  */
-enum err create_hkdf_info(uint8_t label, struct byte_array *context,
+enum err create_hkdf_info(uint32_t label, struct byte_array *context,
 			  uint32_t okm_len, struct byte_array *out);
 
 #endif

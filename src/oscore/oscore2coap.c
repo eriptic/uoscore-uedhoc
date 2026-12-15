@@ -30,6 +30,10 @@
 #include "common/print_util.h"
 #include "common/unit_test.h"
 
+/* Bytes of the Partial IV a client puts in the Observe option of a notification
+ * (RFC 8613 Section 4.1.3.5.2). */
+#define OBSERVE_VALUE_LEN 3
+
 /**
  * @brief 	Parse all received options to find the OSCORE option. If it doesn't  
  * 		 	have OSCORE option, then this packet is a normal CoAP. If it does 
@@ -191,6 +195,42 @@ options_reorder(struct o_coap_option *U_options, uint8_t U_options_cnt,
 }
 
 /**
+ * @brief Sets the value of the decrypted Observe option of a notification to
+ *        the three least significant bytes of its Partial IV (RFC 8613
+ *        Section 4.1.3.5.2), so that CoAP Observe clients can order it.
+ * @param piv Partial IV of the notification.
+ * @param out Decrypted CoAP packet.
+ * @param value Storage for the option value, which must outlive @p out.
+ * @retval ok or error code
+ */
+static enum err observe_value_from_piv(const struct byte_array *piv,
+				       struct o_coap_packet *out,
+				       uint8_t value[OBSERVE_VALUE_LEN])
+{
+	uint32_t start = 0;
+
+	if (piv->len > OBSERVE_VALUE_LEN) {
+		start = piv->len - OBSERVE_VALUE_LEN;
+	}
+	/* An Observe value is a CoAP uint, sent without leading zero bytes. */
+	while (start < piv->len && 0 == piv->ptr[start]) {
+		start++;
+	}
+	uint16_t len = (uint16_t)(piv->len - start);
+	if (0 != len) {
+		TRY(_memcpy_s(value, OBSERVE_VALUE_LEN, &piv->ptr[start], len));
+	}
+
+	for (uint8_t i = 0; i < out->options_cnt; i++) {
+		if (OBSERVE == out->options[i].option_number) {
+			out->options[i].len = len;
+			out->options[i].value = (0 != len) ? value : NULL;
+		}
+	}
+	return ok;
+}
+
+/**
  * @brief Generate CoAP packet from OSCORE packet
  * @param decrypted_payload: decrypted OSCORE payload, which contains code, E-options and original unprotected CoAP payload
  * @param oscore_pkt:  input OSCORE packet
@@ -210,6 +250,12 @@ static inline enum err o_coap_pkg_generate(struct byte_array *decrypted_payload,
 	TRY(oscore_decrypted_payload_parser(decrypted_payload, &code, E_options,
 					    &E_options_cnt,
 					    &unprotected_o_coap_payload));
+
+	for (uint8_t i = 0; i < E_options_cnt; i++) {
+		if (E_options[i].option_number == OSCORE) {
+			return not_supported_feature;
+		}
+	}
 
 	/* Copy each items from OSCORE packet to CoAP packet */
 	/* Header */
@@ -299,7 +345,7 @@ decrypt_wrapper(struct byte_array *ciphertext, struct byte_array *plaintext,
 
 	/* Decrypt the ciphertext */
 	TRY(oscore_cose_decrypt(ciphertext, plaintext, &nonce, &aad,
-				&c->rc.recipient_key));
+				&c->rc.recipient_key, c->rc.recipient_key_id));
 
 	/* Update nonce only after successful decryption (for handling future responses) */
 	if (NULL != new_nonce_oscore_option) {
@@ -360,6 +406,8 @@ enum err oscore2coap(uint8_t *buf_in, uint32_t buf_in_len, uint8_t *buf_out,
 
 	/* Helper structure for decrypted coap packet */
 	struct o_coap_packet output_coap;
+	/* Observe value of a decrypted notification */
+	uint8_t observe_value[OBSERVE_VALUE_LEN];
 
 	/*In requests the OSCORE packet contains at least a KID = sender ID 
         and eventually sender sequence number*/
@@ -417,8 +465,9 @@ enum err oscore2coap(uint8_t *buf_in, uint32_t buf_in_len, uint8_t *buf_out,
 			/* Normal operation - update replay window. */
 			TRY_EXPECT(c->rrc.echo_state_machine,
 				   ECHO_SYNCHRONIZED);
-			server_replay_window_update(*oscore_option.piv.ptr,
-						    &c->rc.replay_window);
+			uint64_t ssn;
+			TRY(piv2ssn(&oscore_option.piv, &ssn));
+			server_replay_window_update(ssn, &c->rc.replay_window);
 		}
 	} else {
 		/* received any kind of response */
@@ -445,6 +494,10 @@ enum err oscore2coap(uint8_t *buf_in, uint32_t buf_in_len, uint8_t *buf_out,
 					&c->rc.notification_num,
 					&c->rc.notification_num_initialized,
 					&oscore_option.piv));
+
+				TRY(observe_value_from_piv(&oscore_option.piv,
+							   &output_coap,
+							   observe_value));
 			} else {
 				/*Notification without PIV received -- Currently not supported*/
 				return not_supported_feature; //LCOV_EXCL_LINE

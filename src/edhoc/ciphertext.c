@@ -133,8 +133,6 @@ enum err ciphertext_decrypt_split(
 	BYTE_ARRAY_NEW(key, CIPHERTEXT2_SIZE, key_len);
 	BYTE_ARRAY_NEW(iv, AEAD_IV_SIZE, get_aead_iv_len(suite->edhoc_aead));
 
-	TRY(key_gen(ctxt, suite->edhoc_hash, prk, th, &key, &iv));
-
 	/*Associated data*/
 	BYTE_ARRAY_NEW(associated_data, AAD_SIZE, AAD_SIZE);
 	TRY(associated_data_encode(th, &associated_data));
@@ -145,23 +143,30 @@ enum err ciphertext_decrypt_split(
 	uint32_t tag_len = get_aead_mac_len(suite->edhoc_aead);
 	if (ctxt != CIPHERTEXT2) {
 		if (plaintext->len < tag_len) {
-			return error_message_received;
+			return cbor_decoding_error;
 		}
 		plaintext->len -= tag_len;
 	}
 	struct byte_array tag = BYTE_ARRAY_INIT(ciphertext->ptr, tag_len);
-	TRY(ciphertext_encrypt_decrypt(ctxt, DECRYPT, ciphertext, &key, &iv,
-				       &associated_data, plaintext, &tag));
+
+	enum err r = key_gen(ctxt, suite->edhoc_hash, prk, th, &key, &iv);
+	if (ok == r) {
+		r = ciphertext_encrypt_decrypt(ctxt, DECRYPT, ciphertext, &key,
+					       &iv, &associated_data, plaintext,
+					       &tag);
+	}
+	secure_zero(key.ptr, key.len);
+	secure_zero(iv.ptr, iv.len);
+	TRY(r);
 
 	PRINT_ARRAY("plaintext", plaintext->ptr, plaintext->len);
 
-	if (ctxt == CIPHERTEXT4 && plaintext->len != 0) {
-		TRY(decode_bstr(plaintext, ead));
-		PRINT_ARRAY("EAD_4", ead->ptr, ead->len);
-	} else if (ctxt == CIPHERTEXT4 && plaintext->len == 0) {
-		ead->ptr = NULL;
-		ead->len = 0;
-		PRINT_MSG("No EAD_4\n");
+	if (ctxt == CIPHERTEXT4) {
+		/*PLAINTEXT_4 is EAD_4, a sequence of EAD items*/
+		TRY(ead_items_copy(plaintext->ptr, plaintext->len, ead));
+		if (ead->len) {
+			PRINT_ARRAY("EAD_4", ead->ptr, ead->len);
+		}
 	} else {
 		if (ctxt == CIPHERTEXT2) {
 			TRY(plaintext_split(plaintext, c_r, id_cred, sig_or_mac,
@@ -246,8 +251,6 @@ enum err ciphertext_gen(enum ciphertext ctxt, struct suite *suite,
 	BYTE_ARRAY_NEW(key, CIPHERTEXT2_SIZE, key_len);
 	BYTE_ARRAY_NEW(iv, AEAD_IV_SIZE, get_aead_iv_len(suite->edhoc_aead));
 
-	TRY(key_gen(ctxt, suite->edhoc_hash, prk, th, &key, &iv));
-
 	/*encrypt*/
 	BYTE_ARRAY_NEW(aad, AAD_SIZE, AAD_SIZE);
 	BYTE_ARRAY_NEW(tag, MAC_SIZE, get_aead_mac_len(suite->edhoc_aead));
@@ -262,8 +265,14 @@ enum err ciphertext_gen(enum ciphertext ctxt, struct suite *suite,
 
 	ciphertext->len = plaintext->len;
 
-	TRY(ciphertext_encrypt_decrypt(ctxt, ENCRYPT, plaintext, &key, &iv,
-				       &aad, ciphertext, &tag));
+	enum err r = key_gen(ctxt, suite->edhoc_hash, prk, th, &key, &iv);
+	if (ok == r) {
+		r = ciphertext_encrypt_decrypt(ctxt, ENCRYPT, plaintext, &key,
+					       &iv, &aad, ciphertext, &tag);
+	}
+	secure_zero(key.ptr, key.len);
+	secure_zero(iv.ptr, iv.len);
+	TRY(r);
 	ciphertext->len += tag.len;
 
 	PRINT_ARRAY("ciphertext_2/3/4", ciphertext->ptr, ciphertext->len);

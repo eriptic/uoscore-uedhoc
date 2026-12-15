@@ -47,8 +47,6 @@ struct message_1 {
 		message_1_C_I_int_c,
 		message_1_C_I_bstr_c,
 	} message_1_C_I_choice;
-	struct zcbor_string message_1_ead_1;
-	bool message_1_ead_1_present;
 };
 
 #ifdef __cplusplus

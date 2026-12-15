@@ -7,12 +7,17 @@
 #include <stdio.h>
 #include <zephyr/kernel.h>
 #include <zephyr/ztest.h>
+#include <psa/crypto.h>
 #include "oscore.h"
 
 #include "oscore_test_vectors.h"
 
 #include "oscore/oscore_coap.h"
 #include "oscore/option.h"
+#include "oscore/aad.h"
+#include "oscore/nonce.h"
+#include "oscore/oscore_cose.h"
+#include "common/unit_test.h"
 
 #include "common/print_util.h"
 
@@ -581,6 +586,61 @@ void t9_oscore_client_server_observe(void)
 			&ser_conv_coap_pkt_len, &c_client);
 	zassert_equal(r, oscore_replay_notification_protection_error,
 		      "Error in oscore2coap!");
+
+	/*
+	 * Further notifications. The client sets the Observe value to the three
+	 * least significant bytes of the Partial IV, so that CoAP Observe
+	 * implementations can order them (RFC 8613 Section 4.1.3.5.2).
+	 */
+	PRINT_MSG("\n\n |<-----notification2----| \n\n");
+	uint8_t observe_val2[] = { 0x00, 0x00, 0x01 };
+	struct o_coap_packet coap_pkt_notification2 = coap_pkt_notification1;
+	coap_pkt_notification2.options[0].value = observe_val2;
+	ser_coap_pkt_notification1_len = sizeof(ser_coap_pkt_notification1);
+	r = coap_serialize(&coap_pkt_notification2, ser_coap_pkt_notification1,
+			   &ser_coap_pkt_notification1_len);
+	zassert_equal(r, ok, "Error in coap_serialize!");
+
+	ser_oscore_pkt_len = sizeof(ser_oscore_pkt);
+	r = coap2oscore(ser_coap_pkt_notification1,
+			ser_coap_pkt_notification1_len, ser_oscore_pkt,
+			&ser_oscore_pkt_len, &c_server);
+	zassert_equal(r, ok, "Error in coap2oscore!");
+
+	ser_conv_coap_pkt_len = sizeof(ser_conv_coap_pkt);
+	r = oscore2coap(ser_oscore_pkt, ser_oscore_pkt_len, ser_conv_coap_pkt,
+			&ser_conv_coap_pkt_len, &c_client);
+	zassert_equal(r, ok, "Error in oscore2coap!");
+	/* Partial IV 1 gives Observe 1 */
+	uint8_t EXPECTED_CONVERTED_COAP2[] = { 0x61, 0x45, 0x00, 0x00,
+					       0x4A, 0x61, 0x01 };
+	zassert_equal(ser_conv_coap_pkt_len, sizeof(EXPECTED_CONVERTED_COAP2),
+		      "wrong length of notification2");
+	zassert_mem_equal__(&ser_conv_coap_pkt, EXPECTED_CONVERTED_COAP2,
+			    sizeof(EXPECTED_CONVERTED_COAP2),
+			    "oscore2coap failed");
+
+	/* The largest Partial IV of the default OSCORE_SSN_OVERFLOW_VALUE */
+	PRINT_MSG("\n\n |<-----notification3----| \n\n");
+	c_server.sc.ssn = 0x7FFFFE;
+	ser_oscore_pkt_len = sizeof(ser_oscore_pkt);
+	r = coap2oscore(ser_coap_pkt_notification1,
+			ser_coap_pkt_notification1_len, ser_oscore_pkt,
+			&ser_oscore_pkt_len, &c_server);
+	zassert_equal(r, ok, "Error in coap2oscore!");
+
+	ser_conv_coap_pkt_len = sizeof(ser_conv_coap_pkt);
+	r = oscore2coap(ser_oscore_pkt, ser_oscore_pkt_len, ser_conv_coap_pkt,
+			&ser_conv_coap_pkt_len, &c_client);
+	zassert_equal(r, ok, "Error in oscore2coap!");
+	/* Partial IV 0x7FFFFE gives Observe 0x7FFFFE */
+	uint8_t EXPECTED_CONVERTED_COAP3[] = { 0x61, 0x45, 0x00, 0x00, 0x4A,
+					       0x63, 0x7F, 0xFF, 0xFE };
+	zassert_equal(ser_conv_coap_pkt_len, sizeof(EXPECTED_CONVERTED_COAP3),
+		      "wrong length of notification3");
+	zassert_mem_equal__(&ser_conv_coap_pkt, EXPECTED_CONVERTED_COAP3,
+			    sizeof(EXPECTED_CONVERTED_COAP3),
+			    "oscore2coap failed");
 }
 
 /**
@@ -1184,4 +1244,392 @@ void t11_oscore_ssn_overflow_protection(void)
 			     &security_context);
 	zassert_equal(result, oscore_ssn_overflow,
 		      "SSN overflow not detected in oscore2coap");
+}
+
+/**
+ * Test 12:
+ * The server's replay window detects a replayed request whose Partial IV is
+ * longer than one byte.
+ */
+void t12_oscore_server_replay_multi_byte_piv(void)
+{
+	enum err r;
+	struct context cc;
+	struct oscore_init_params params_client =
+		get_default_params(NORMAL, FRESH);
+	r = oscore_context_init(&params_client, &cc);
+	zassert_equal(r, ok, "Error in oscore_context_init for client");
+
+	struct context cs;
+	struct oscore_init_params params_server =
+		get_default_params(REVERSED, FRESH);
+	r = oscore_context_init(&params_server, &cs);
+	zassert_equal(r, ok, "Error in oscore_context_init for server");
+
+	/* mimic a client that has already sent 300 requests */
+	cc.sc.ssn = 300;
+
+	uint8_t oscore_pkt[256];
+	uint32_t oscore_pkt_len = sizeof(oscore_pkt);
+	uint8_t coap_pkt[256];
+	uint32_t coap_pkt_len = sizeof(coap_pkt);
+
+	r = coap2oscore((uint8_t *)T1__COAP_REQ, T1__COAP_REQ_LEN, oscore_pkt,
+			&oscore_pkt_len, &cc);
+	zassert_equal(r, ok, "Error in coap2oscore!");
+
+	r = oscore2coap(oscore_pkt, oscore_pkt_len, coap_pkt, &coap_pkt_len,
+			&cs);
+	zassert_equal(r, ok, "Error in oscore2coap!");
+
+	/*try to replay the request*/
+	coap_pkt_len = sizeof(coap_pkt);
+	r = oscore2coap(oscore_pkt, oscore_pkt_len, coap_pkt, &coap_pkt_len,
+			&cs);
+	zassert_equal(r, oscore_replay_window_protection_error,
+		      "Replayed request not detected in oscore2coap");
+}
+
+/**
+ * The longest Sender ID fits together with a multi-byte Partial IV.
+ */
+void t13_oscore_long_ids(void)
+{
+	static const uint8_t client_id[] = { 1, 2, 3, 4, 5, 6, 7 };
+	static const uint8_t server_id[] = { 8, 9, 10, 11, 12, 13, 14 };
+	struct context cc;
+	struct context cs;
+	struct byte_array client = { .ptr = (uint8_t *)client_id,
+				     .len = sizeof(client_id) };
+	struct byte_array server = { .ptr = (uint8_t *)server_id,
+				     .len = sizeof(server_id) };
+	struct oscore_init_params params_client = {
+		.master_secret.ptr = (uint8_t *)T1__MASTER_SECRET,
+		.master_secret.len = T1__MASTER_SECRET_LEN,
+		.sender_id = client,
+		.recipient_id = server,
+		.master_salt.ptr = (uint8_t *)T1__MASTER_SALT,
+		.master_salt.len = T1__MASTER_SALT_LEN,
+		.aead_alg = OSCORE_AES_CCM_16_64_128,
+		.hkdf = OSCORE_SHA_256,
+		.fresh_master_secret_salt = true,
+	};
+	struct oscore_init_params params_server = {
+		.master_secret.ptr = (uint8_t *)T1__MASTER_SECRET,
+		.master_secret.len = T1__MASTER_SECRET_LEN,
+		.sender_id = server,
+		.recipient_id = client,
+		.master_salt.ptr = (uint8_t *)T1__MASTER_SALT,
+		.master_salt.len = T1__MASTER_SALT_LEN,
+		.aead_alg = OSCORE_AES_CCM_16_64_128,
+		.hkdf = OSCORE_SHA_256,
+		.fresh_master_secret_salt = true,
+	};
+
+	zassert_equal(oscore_context_init(&params_client, &cc), ok,
+		      "Error in oscore_context_init for client");
+	zassert_equal(oscore_context_init(&params_server, &cs), ok,
+		      "Error in oscore_context_init for server");
+
+	/* a client that has already sent many requests */
+	cc.sc.ssn = 300000;
+
+	uint8_t oscore_pkt[256];
+	uint32_t oscore_pkt_len = sizeof(oscore_pkt);
+	uint8_t coap_pkt[256];
+	uint32_t coap_pkt_len = sizeof(coap_pkt);
+
+	zassert_equal(coap2oscore((uint8_t *)T1__COAP_REQ, T1__COAP_REQ_LEN,
+				  oscore_pkt, &oscore_pkt_len, &cc),
+		      ok, "Error in coap2oscore!");
+	zassert_equal(oscore2coap(oscore_pkt, oscore_pkt_len, coap_pkt,
+				  &coap_pkt_len, &cs),
+		      ok, "Error in oscore2coap!");
+}
+
+/**
+ * A message with an unknown CoAP version is not processed (RFC 7252 Section 3).
+ */
+void t25_oscore_server_unknown_coap_version(void)
+{
+	struct context cc;
+	struct context cs;
+	struct oscore_init_params params_client =
+		get_default_params(NORMAL, FRESH);
+	struct oscore_init_params params_server =
+		get_default_params(REVERSED, FRESH);
+	uint8_t pkt[256];
+	uint32_t pkt_len = sizeof(pkt);
+	uint8_t coap_pkt[256];
+	uint32_t coap_pkt_len = sizeof(coap_pkt);
+
+	zassert_equal(oscore_context_init(&params_client, &cc), ok,
+		      "Error in oscore_context_init for client");
+	zassert_equal(oscore_context_init(&params_server, &cs), ok,
+		      "Error in oscore_context_init for server");
+	zassert_equal(coap2oscore((uint8_t *)T1__COAP_REQ, T1__COAP_REQ_LEN,
+				  pkt, &pkt_len, &cc),
+		      ok, "Error in coap2oscore!");
+	pkt[0] = (uint8_t)((pkt[0] & 0x3f) | 0x80);
+	zassert_equal(oscore2coap(pkt, pkt_len, coap_pkt, &coap_pkt_len, &cs),
+		      not_valid_input_packet, "Unknown version processed");
+}
+
+/**
+ * Empty messages pass through unprotected, oscore2coap() reports them as not
+ * OSCORE, and they hold only the header (RFC 7252 Section 4.1).
+ */
+void t26_oscore_empty_messages(void)
+{
+	struct context cc;
+	struct oscore_init_params params_client =
+		get_default_params(NORMAL, FRESH);
+	struct context cs;
+	struct oscore_init_params params_server =
+		get_default_params(REVERSED, FRESH);
+	static const uint8_t empty[][4] = {
+		{ 0x60, 0x00, 0x12, 0x34 }, /* ACK */
+		{ 0x70, 0x00, 0x12, 0x34 }, /* Reset */
+		{ 0x40, 0x00, 0x12, 0x34 }, /* ping */
+	};
+	static const uint8_t with_option[] = { 0x40, 0x00, 0x12, 0x34, 0xb1, 'a' };
+	uint8_t pkt[64];
+	uint32_t pkt_len;
+	uint8_t coap_pkt[64];
+	uint32_t coap_pkt_len;
+
+	zassert_equal(oscore_context_init(&params_client, &cc), ok,
+		      "Error in oscore_context_init for client");
+	zassert_equal(oscore_context_init(&params_server, &cs), ok,
+		      "Error in oscore_context_init for server");
+	for (uint32_t i = 0; i < ARRAY_SIZE(empty); i++) {
+		pkt_len = sizeof(pkt);
+		zassert_equal(coap2oscore((uint8_t *)empty[i], sizeof(empty[i]),
+					  pkt, &pkt_len, &cc),
+			      ok, "Error in coap2oscore!");
+		zassert_equal(pkt_len, sizeof(empty[i]), "message %u changed",
+			      i);
+		zassert_mem_equal__(pkt, empty[i], sizeof(empty[i]),
+				    "message changed");
+		coap_pkt_len = sizeof(coap_pkt);
+		zassert_equal(oscore2coap(pkt, pkt_len, coap_pkt, &coap_pkt_len,
+					  &cs),
+			      not_oscore_pkt, "message %u not passed through", i);
+	}
+
+	pkt_len = sizeof(pkt);
+	zassert_equal(coap2oscore((uint8_t *)with_option, sizeof(with_option),
+				  pkt, &pkt_len, &cc),
+		      not_valid_input_packet, "Empty message with an option");
+}
+
+/**
+ * Test 14:
+ * - Test 1 with the master secret held as a PSA key
+ * - oscore_context_deinit() destroys the derived keys but not the master
+ *   secret key
+ */
+void t14_oscore_master_secret_key_id(void)
+{
+	enum err r;
+	struct context c_client;
+	psa_key_id_t master_secret_id = PSA_KEY_ID_NULL;
+	psa_key_attributes_t attr = PSA_KEY_ATTRIBUTES_INIT;
+
+	zassert_equal(psa_crypto_init(), PSA_SUCCESS, "psa_crypto_init failed");
+	psa_set_key_usage_flags(&attr, PSA_KEY_USAGE_DERIVE);
+	psa_set_key_algorithm(&attr, PSA_ALG_HKDF(PSA_ALG_SHA_256));
+	psa_set_key_type(&attr, PSA_KEY_TYPE_DERIVE);
+	zassert_equal(psa_import_key(&attr, T1__MASTER_SECRET,
+				     T1__MASTER_SECRET_LEN, &master_secret_id),
+		      PSA_SUCCESS, "psa_import_key failed");
+
+	struct oscore_init_params params = {
+		.sender_id.ptr = (uint8_t *)T1__SENDER_ID,
+		.sender_id.len = T1__SENDER_ID_LEN,
+		.recipient_id.ptr = (uint8_t *)T1__RECIPIENT_ID,
+		.recipient_id.len = T1__RECIPIENT_ID_LEN,
+		.master_salt.ptr = (uint8_t *)T1__MASTER_SALT,
+		.master_salt.len = T1__MASTER_SALT_LEN,
+		.id_context.ptr = (uint8_t *)T1__ID_CONTEXT,
+		.id_context.len = T1__ID_CONTEXT_LEN,
+		.aead_alg = OSCORE_AES_CCM_16_64_128,
+		.hkdf = OSCORE_SHA_256,
+		.fresh_master_secret_salt = false,
+		.master_secret_id = master_secret_id,
+	};
+
+	r = oscore_context_init(&params, &c_client);
+	zassert_equal(r, ok, "Error in oscore_context_init");
+	zassert_not_equal(c_client.sc.sender_key_id, 0, "no sender key ID");
+	zassert_not_equal(c_client.rc.recipient_key_id, 0,
+			  "no recipient key ID");
+	zassert_equal(c_client.sc.sender_key.len, 0, "sender key in RAM");
+	zassert_equal(c_client.rc.recipient_key.len, 0, "recipient key in RAM");
+
+	psa_reset_key_attributes(&attr);
+	zassert_equal(psa_get_key_attributes(c_client.sc.sender_key_id, &attr),
+		      PSA_SUCCESS, "sender key attributes");
+	zassert_equal(psa_get_key_usage_flags(&attr), PSA_KEY_USAGE_ENCRYPT,
+		      "sender key usage");
+	psa_reset_key_attributes(&attr);
+	zassert_equal(psa_get_key_attributes(c_client.rc.recipient_key_id,
+					     &attr),
+		      PSA_SUCCESS, "recipient key attributes");
+	zassert_equal(psa_get_key_usage_flags(&attr), PSA_KEY_USAGE_DECRYPT,
+		      "recipient key usage");
+	psa_reset_key_attributes(&attr);
+
+	zassert_mem_equal__(c_client.cc.common_iv.ptr, T1__COMMON_IV,
+			    c_client.cc.common_iv.len,
+			    "T14 common IV derivation failed");
+
+	uint8_t buf_oscore[256];
+	uint32_t buf_oscore_len = sizeof(buf_oscore);
+	uint8_t buf_coap[256];
+	uint32_t buf_coap_len = sizeof(buf_coap);
+
+	r = coap2oscore((uint8_t *)T1__COAP_REQ, T1__COAP_REQ_LEN,
+			(uint8_t *)&buf_oscore, &buf_oscore_len, &c_client);
+	zassert_equal(r, ok, "Error in coap2oscore!");
+	zassert_mem_equal__(&buf_oscore, T1__OSCORE_REQ, T1__OSCORE_REQ_LEN,
+			    "coap2oscore failed");
+
+	r = oscore2coap((uint8_t *)T1__OSCORE_RESP, T1__OSCORE_RESP_LEN,
+			(uint8_t *)&buf_coap, &buf_coap_len, &c_client);
+	zassert_equal(r, ok, "Error in oscore2coap!");
+	zassert_mem_equal__(&buf_coap, T1__COAP_RESPONSE, T1__COAP_RESPONSE_LEN,
+			    "oscore2coap failed");
+
+	psa_key_id_t sender_key_id = c_client.sc.sender_key_id;
+	psa_key_id_t recipient_key_id = c_client.rc.recipient_key_id;
+
+	r = oscore_context_deinit(&c_client);
+	zassert_equal(r, ok, "Error in oscore_context_deinit");
+	zassert_not_equal(psa_get_key_attributes(sender_key_id, &attr),
+			  PSA_SUCCESS, "sender key not destroyed");
+	zassert_not_equal(psa_get_key_attributes(recipient_key_id, &attr),
+			  PSA_SUCCESS, "recipient key not destroyed");
+	zassert_equal(psa_get_key_attributes(master_secret_id, &attr),
+		      PSA_SUCCESS, "master secret key destroyed");
+	psa_reset_key_attributes(&attr);
+	zassert_equal(psa_destroy_key(master_secret_id), PSA_SUCCESS,
+		      "psa_destroy_key failed");
+}
+
+/**
+ * Nested OSCORE is not defined (RFC 8613 Section 4.1.3.7).
+ */
+void t15_oscore_client_refuses_nested_oscore(void)
+{
+	struct context cc;
+	struct oscore_init_params params_client =
+		get_default_params(NORMAL, FRESH);
+	/* GET with an OSCORE option (0x09) and Uri-Path "a" */
+	static const uint8_t req[] = { 0x41, 0x01, 0x12, 0x34, 0xaa,
+				       0x91, 0x09, 0x21, 'a' };
+	uint8_t oscore_pkt[256];
+	uint32_t oscore_pkt_len = sizeof(oscore_pkt);
+
+	zassert_equal(oscore_context_init(&params_client, &cc), ok,
+		      "Error in oscore_context_init for client");
+	zassert_equal(coap2oscore((uint8_t *)req, sizeof(req), oscore_pkt,
+				  &oscore_pkt_len, &cc),
+		      not_supported_feature, "Nested OSCORE accepted");
+}
+
+/**
+ * Protects a request plaintext (code, Class E options and payload) as
+ * coap2oscore() does, without looking at the options in it.
+ */
+static void protect_request_plaintext(struct context *c, uint8_t *plaintext,
+				      uint32_t plaintext_len, uint8_t *out,
+				      uint32_t *out_len)
+{
+	/* CON request, token 0xaa */
+	static const uint8_t header[] = { 0x41, 0x01, 0x12, 0x34, 0xaa };
+	uint8_t piv_buf[MAX_PIV_LEN];
+	uint8_t nonce_buf[NONCE_LEN];
+	uint8_t aad_buf[MAX_AAD_LEN];
+	uint8_t ciphertext_buf[64];
+	struct byte_array piv = BYTE_ARRAY_INIT(piv_buf, sizeof(piv_buf));
+	struct byte_array nonce = BYTE_ARRAY_INIT(nonce_buf, sizeof(nonce_buf));
+	struct byte_array aad = BYTE_ARRAY_INIT(aad_buf, sizeof(aad_buf));
+	struct byte_array pt = BYTE_ARRAY_INIT(plaintext, plaintext_len);
+	struct byte_array ciphertext =
+		BYTE_ARRAY_INIT(ciphertext_buf, plaintext_len + AUTH_TAG_LEN);
+	struct byte_array header_ba =
+		BYTE_ARRAY_INIT((uint8_t *)header, sizeof(header));
+	struct oscore_option oscore_option;
+	struct o_coap_packet request;
+	struct o_coap_packet oscore_pkt;
+
+	zassert_equal(ssn2piv(c->sc.ssn, &piv), ok, "ssn2piv failed");
+	c->sc.ssn++;
+	zassert_equal(create_nonce(&c->sc.sender_id, &piv, &c->cc.common_iv,
+				   &nonce),
+		      ok, "create_nonce failed");
+	zassert_equal(oscore_option_generate(&piv, &c->sc.sender_id,
+					     &c->cc.id_context, &oscore_option),
+		      ok, "oscore_option_generate failed");
+	zassert_equal(create_aad(NULL, 0, c->cc.aead_alg, &c->sc.sender_id,
+				 &piv, &aad),
+		      ok, "create_aad failed");
+	zassert_equal(oscore_cose_encrypt(&pt, &ciphertext, &nonce, &aad,
+					  &c->sc.sender_key,
+					  c->sc.sender_key_id),
+		      ok, "oscore_cose_encrypt failed");
+
+	memset(&request, 0, sizeof(request));
+	memset(&oscore_pkt, 0, sizeof(oscore_pkt));
+	zassert_equal(coap_deserialize(&header_ba, &request), ok,
+		      "coap_deserialize failed");
+	zassert_equal(oscore_pkg_generate(&request, &oscore_pkt, NULL, 0,
+					  &ciphertext, &oscore_option),
+		      ok, "oscore_pkg_generate failed");
+	zassert_equal(coap_serialize(&oscore_pkt, out, out_len), ok,
+		      "coap_serialize failed");
+}
+
+/**
+ * A request whose decrypted options hold an OSCORE option is refused (RFC 8613
+ * Section 4.1.3.7). The same request without it is accepted.
+ */
+void t16_oscore_server_refuses_nested_oscore(void)
+{
+	struct context cc;
+	struct context cs;
+	struct oscore_init_params params_client =
+		get_default_params(NORMAL, FRESH);
+	struct oscore_init_params params_server =
+		get_default_params(REVERSED, FRESH);
+	/* GET, Uri-Path "a" */
+	uint8_t plain[] = { 0x01, 0xb1, 'a' };
+	/* GET, an empty OSCORE option, Uri-Path "a" */
+	uint8_t nested[] = { 0x01, 0x90, 0x21, 'a' };
+	uint8_t oscore_pkt[256];
+	uint32_t oscore_pkt_len;
+	uint8_t coap_pkt[256];
+	uint32_t coap_pkt_len;
+
+	zassert_equal(oscore_context_init(&params_client, &cc), ok,
+		      "Error in oscore_context_init for client");
+	zassert_equal(oscore_context_init(&params_server, &cs), ok,
+		      "Error in oscore_context_init for server");
+
+	oscore_pkt_len = sizeof(oscore_pkt);
+	coap_pkt_len = sizeof(coap_pkt);
+	protect_request_plaintext(&cc, plain, sizeof(plain), oscore_pkt,
+				  &oscore_pkt_len);
+	zassert_equal(oscore2coap(oscore_pkt, oscore_pkt_len, coap_pkt,
+				  &coap_pkt_len, &cs),
+		      ok, "Request without nested OSCORE refused");
+
+	oscore_pkt_len = sizeof(oscore_pkt);
+	coap_pkt_len = sizeof(coap_pkt);
+	protect_request_plaintext(&cc, nested, sizeof(nested), oscore_pkt,
+				  &oscore_pkt_len);
+	zassert_equal(oscore2coap(oscore_pkt, oscore_pkt_len, coap_pkt,
+				  &coap_pkt_len, &cs),
+		      not_supported_feature, "Nested OSCORE accepted");
 }

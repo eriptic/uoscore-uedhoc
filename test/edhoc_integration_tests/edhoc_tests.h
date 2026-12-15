@@ -78,9 +78,68 @@ void t_kid_plaintext_split(void);
 void t_kid_retrieve_cred(void);
 
 /**
+ * @brief       Tests that an uncompressed static DH public key is retrieved
+ *              as its x-coordinate.
+ */
+void t_retrieve_cred_uncompressed_g(void);
+
+/**
+ * @brief       Tests clearing a buffer.
+ */
+void t_secure_zero(void);
+
+/**
+ * @brief       Tests that messages that do not match their CDDL are rejected.
+ */
+void t_message_cddl(void);
+
+/**
+ * @brief       Tests that plaintext_split() keeps a map in ID_CRED_x as sent
+ *              and rejects a malformed one.
+ */
+void t_id_cred_map_plaintext_split(void);
+
+/**
+ * @brief       Tests plaintext_split() with a deeply nested map in ID_CRED_x.
+ */
+void t_id_cred_map_nesting(void);
+
+/**
+ * @brief       Tests a handshake in which message_3 is larger than message_2.
+ */
+void t_message_3_larger_than_message_2(void);
+
+/**
+ * @brief       Tests encoding and decoding of EDHOC error messages.
+ */
+void t_error_message_encoding(void);
+
+/**
+ * @brief       Tests sending and receiving EDHOC error messages.
+ */
+void t_error_message_exchange(void);
+
+/**
+ * @brief       Tests that the responder sends an error message after a
+ *              message_3 with a CIPHERTEXT_3 shorter than the tag.
+ */
+void test_edhoc_responder_error_message(void);
+ 
+/**
+ * @brief       Tests handshakes in which the application retrieves the
+ *              credentials from ID_CRED_x.
+ */
+void t_retrieve_callback(void);
+
+/**
  * @brief 		Tests the functions of the exporter interface
  */
 void test_exporter(void);
+
+/**
+ * @brief       Tests the exporter with a label and context.
+ */
+void t_exporter_context(void);
 
 /**
  * @brief 		Executes an instance of a responder and a initiator in 
@@ -95,4 +154,67 @@ void test_initiator_responder_interaction(int vec_num);
 
 void t_initiator_responder_interaction1();
 void t_initiator_responder_interaction2();
+
+/**
+ * @brief       Tests that the initiator receives a non-empty EAD_4 as sent.
+ */
+void t_message_4_ead(void);
+
+/**
+ * @brief       Tests that the responder encodes a message_4 larger than the
+ *              message_3 it received.
+ */
+void t_message_4_larger_than_message_3(void);
+
+/**
+ * @brief       Tests that identifiers sent in a form that is not allowed are rejected.
+ */
+void t_identifier_encoding(void);
+
+/**
+ * @brief       Tests that the initiator sends EAD_1 as a sequence of EAD
+ *              items.
+ */
+void t_ead_1_items_sent(void);
+
+/**
+ * @brief       Tests that the responder does not ignore a critical EAD_1 item.
+ */
+void t_ead_1_critical_item_not_dropped(void);
+
+/**
+ * @brief       Tests that without an EAD callback a critical item ends the
+ *              session and other items are ignored.
+ */
+void t_ead_null_callback(void);
+
+/**
+ * @brief       Tests that EAD_2 and EAD_3 items are received as sent.
+ */
+void t_ead_2_3_items(void);
+
+/**
+ * @brief       Tests that EAD items that don't fit are ignored unless
+ *              critical.
+ */
+void t_ead_ignored_without_room(void);
+
+/**
+ * @brief       Tests a handshake with padding in EAD_2 and EAD_3 that doesn't
+ *              fit in the EAD buffer.
+ */
+void t_ead_2_3_padding_without_room(void);
+
+/**
+ * @brief       Tests that EAD_1, EAD_2 and EAD_3 that are not sequences of
+ *              EAD items are not sent.
+ */
+void t_ead_bad_outgoing(void);
+
+/**
+ * @brief       Tests that EAD_4 is received as EAD items, that items that
+ *              don't fit are ignored unless critical, and that an EAD_4 that
+ *              is not a sequence of EAD items is not sent.
+ */
+void t_ead_4_items(void);
 #endif

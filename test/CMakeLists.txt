@@ -31,8 +31,13 @@ project(auto_test)
 target_sources(app PRIVATE
   main.c
   mocks/nvm.c
+  edhoc_integration_tests/edhoc_tests_cddl.c
+  edhoc_integration_tests/edhoc_tests_ead.c
+  edhoc_integration_tests/edhoc_tests_error_message.c
   edhoc_integration_tests/edhoc_tests_kid.c
+  edhoc_integration_tests/edhoc_tests_message_4.c
   edhoc_integration_tests/edhoc_tests_rfc9529.c
+  edhoc_integration_tests/edhoc_tests_secure_zero.c
   edhoc_integration_tests/exporter_tests.c
   edhoc_integration_tests/initiator_responder_interaction.c
   edhoc_integration_tests/txrx_wrapper.c

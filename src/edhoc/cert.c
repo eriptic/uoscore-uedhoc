@@ -34,6 +34,12 @@
 #include <mbedtls/x509.h>
 #include <mbedtls/x509_crt.h>
 
+#if MBEDTLS_VERSION_MAJOR >= 4
+#define CERT_SIG_ALG_ECDSA MBEDTLS_PK_SIGALG_ECDSA
+#else
+#define CERT_SIG_ALG_ECDSA MBEDTLS_PK_ECDSA
+#endif
+
 struct deser_sign_ctx_s {
 	uint8_t *seek;
 	uint8_t *end;
@@ -181,8 +187,8 @@ static int mbedtls_asn1_get_len(const unsigned char **p,
 
 /**
  * @brief retrieves the public key of the CA from CRED_ARRAY.
- * 
- * 
+ *
+ *
  * @param[in] cred_array contains the public key of the root CA
  * @param[in] issuer the issuer name, i.e. the name of the CA
  * @param[out] root_pk the root public key
@@ -350,11 +356,7 @@ enum err cert_x509_verify(struct const_byte_array *cert,
 	enum sign_alg sign_alg;
 
 	/* make sure it is ECDSA */
-#if MBEDTLS_VERSION_MAJOR >= 4
-	if (MBEDTLS_PK_SIGALG_ECDSA == m_cert.sig_pk) {
-#else
-	if (MBEDTLS_PK_ECDSA == m_cert.sig_pk) {
-#endif
+	if (CERT_SIG_ALG_ECDSA == m_cert.sig_pk) {
 		sign_alg = ES256;
 	} else {
 		mbedtls_x509_crt_free(&m_cert);

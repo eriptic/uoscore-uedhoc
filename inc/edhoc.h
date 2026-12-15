@@ -38,9 +38,36 @@ struct other_party_cred {
 	struct byte_array ca_pk; /*use only when certificates are used*/
 };
 
+/**
+ * @brief			Resolves a received ID_CRED_x and authenticates
+ *				the credential in the application. It is called
+ *				before Signature_or_MAC_x is verified, so
+ *				id_cred is untrusted input.
+ * @param params 		The params field of struct cred_array.
+ * @param static_dh_auth 	True if static DH authentication is used.
+ * @param[in] id_cred 		ID_CRED_x, a CBOR map as it was received, or
+ *				the map holding a kid sent in compact form.
+ * @param[out] cred 		CRED_x. For a chain or a bag this is the end
+ *				entity certificate (RFC 9528 Section 3.5.2).
+ * @param[out] pk 		Public key, when static_dh_auth is false.
+ * @param[out] g 		Static DH public key, when static_dh_auth is
+ *				true.
+ * @return 			Ok, or an error code to abort the session.
+ *
+ * On entry, the len field of cred, pk and g holds the size of the buffer. The
+ * function must set it to the length of the data, or to 0 if it is not used.
+ */
+typedef enum err (*retrieve_cred_fn)(void *params, bool static_dh_auth,
+				     const struct byte_array *id_cred,
+				     struct byte_array *cred,
+				     struct byte_array *pk,
+				     struct byte_array *g);
+
 struct cred_array {
 	uint32_t len;
 	struct other_party_cred *ptr;
+	retrieve_cred_fn retrieve; /*optional, replaces the lookup in ptr*/
+	void *params; /*passed to retrieve*/
 };
 
 struct edhoc_responder_context {
@@ -50,8 +77,8 @@ struct edhoc_responder_context {
 	struct byte_array y; /*ephemeral dh secret key*/
 	struct byte_array g_r; /* static DH pk -> use only with method 1 or 3*/
 	struct byte_array r; /* static DH sk -> use only with method 1 or 3*/
-	struct byte_array ead_2; /*EAD to be send in message 2*/
-	struct byte_array ead_4; /*EAD to be send in message 4*/
+	struct byte_array ead_2; /*EAD items to be sent in message 2*/
+	struct byte_array ead_4; /*EAD items to be sent in message 4*/
 	struct byte_array id_cred_r;
 	struct byte_array cred_r;
 	struct byte_array sk_r; /*sign key -use with method 0 and 2*/
@@ -96,15 +123,53 @@ enum err WEAK ephemeral_dh_key_gen(enum ecdh_alg alg, uint32_t seed,
 				   struct byte_array *pk);
 
 /**
+ * @brief 			Encodes an EDHOC error message. Applications
+ * 				that do not use the edhoc_*_run functions can
+ * 				use it to reply to a failed message.
+ * @param reason 		The error that ended the session.
+ * 				error_message_sent stands for a wrong selected
+ * 				cipher suite (error code 2), any other value
+ * 				for an unspecified error (error code 1).
+ * @param[in] suites_r 		The cipher suites of the responder. Used only
+ * 				with error code 2.
+ * @param[in,out] err_msg 	The output buffer, its len field holds the
+ * 				size of the buffer on entry.
+ * @return 			Ok or error code.
+ */
+enum err edhoc_error_encode(enum err reason, const struct byte_array *suites_r,
+			    struct byte_array *err_msg);
+
+/**
+ * @brief 			Decodes an EDHOC error message.
+ * @param[in] err_msg 		The error message.
+ * @param[out] err_code 	ERR_CODE.
+ * @param[in,out] suites_r 	SUITES_R if ERR_CODE is 2, otherwise empty. Its
+ * 				len field holds the size of the buffer on
+ * 				entry. Cipher suites that do not fit a byte
+ * 				are left out.
+ * @return 			Ok or error code.
+ */
+enum err edhoc_error_decode(const struct byte_array *err_msg, int32_t *err_code,
+			    struct byte_array *suites_r);
+
+/**
  * @brief   			Executes EDHOC on the initiator side.
  * 
  * @param[in] c 		Initialization parameters.
  * @param[in] cred_r_array 	Trust anchors for authenticating the responder.
- * @param[out] err_msg 		A buffer for an error message.
+ * @param[in,out] err_msg 	A buffer for an error message, or empty. With
+ *				a buffer, a failure of this party is reported
+ *				to the peer with tx and the message sent is
+ *				left here. A received error message is left
+ *				here and error_message_received is returned.
  * @param[out] prk_out 		The derived shared secret.
  * @param tx			A callback function for sending messages.
  * @param rx			A callback function for receiving messages.
- * @param ead_process		A callback function for processing EAD.
+ * @param ead_process		A callback function for processing received EAD
+ *				items, or NULL. Without it, a critical item fails
+ *				the session with not_supported_feature. Items
+ *				that don't fit in EAD_SIZE reach it as an empty
+ *				array; a critical one fails the session.
  * @return 			Ok or error code.
  */
 enum err edhoc_initiator_run(
@@ -121,12 +186,20 @@ enum err edhoc_initiator_run(
  * 
  * @param[in] c 		Initialization parameters.
  * @param[in] cred_r_array 	Trust anchors for authenticating the responder.
- * @param[out] err_msg 		A buffer for an error message.
+ * @param[in,out] err_msg 	A buffer for an error message, or empty. With
+ *				a buffer, a failure of this party is reported
+ *				to the peer with tx and the message sent is
+ *				left here. A received error message is left
+ *				here and error_message_received is returned.
  * @param[out] c_r_bytes 	Connection identifier of requester.
  * @param[out] prk_out 		The derived shared secret.
  * @param tx			A callback function for sending messages.
  * @param rx			A callback function for receiving messages.
- * @param ead_process		A callback function for processing EAD.
+ * @param ead_process		A callback function for processing received EAD
+ *				items, or NULL. Without it, a critical item fails
+ *				the session with not_supported_feature. Items
+ *				that don't fit in EAD_SIZE reach it as an empty
+ *				array; a critical one fails the session.
  * @return 			Ok or error code.
  */
 enum err edhoc_initiator_run_extended(
@@ -142,11 +215,19 @@ enum err edhoc_initiator_run_extended(
  * 
  * @param[in] c 		Initialization parameters.
  * @param[in] cred_i_array 	Trust anchors for authenticating the initiator.
- * @param[out] err_msg 		A buffer for an error message.
+ * @param[in,out] err_msg 	A buffer for an error message, or empty. With
+ *				a buffer, a failure of this party is reported
+ *				to the peer with tx and the message sent is
+ *				left here. A received error message is left
+ *				here and error_message_received is returned.
  * @param[out] prk_out 		The derived shared secret. 
  * @param tx			A callback function for sending messages.
  * @param rx			A callback function for receiving messages.
- * @param ead_process		A callback function for processing EAD.
+ * @param ead_process		A callback function for processing received EAD
+ *				items, or NULL. Without it, a critical item fails
+ *				the session with not_supported_feature. Items
+ *				that don't fit in EAD_SIZE reach it as an empty
+ *				array; a critical one fails the session.
  * @return 			Ok or error code.
  */
 enum err edhoc_responder_run(
@@ -162,13 +243,21 @@ enum err edhoc_responder_run(
  * 
  * @param[in] c 		Initialization parameters.
  * @param[in] cred_i_array 	Trust anchors for authenticating the initiator.
- * @param[out] err_msg 		A buffer for an error message.
+ * @param[in,out] err_msg 	A buffer for an error message, or empty. With
+ *				a buffer, a failure of this party is reported
+ *				to the peer with tx and the message sent is
+ *				left here. A received error message is left
+ *				here and error_message_received is returned.
  * @param[out] prk_out 		The derived shared secret. 
  * @param[out] initiator_pk 	Public key of the initiator.
  * @param[out] c_i_bytes 	Connection identifier of the initiator.
  * @param tx			A callback function for sending messages.
  * @param rx			A callback function for receiving messages.
- * @param ead_process		A callback function for processing EAD.
+ * @param ead_process		A callback function for processing received EAD
+ *				items, or NULL. Without it, a critical item fails
+ *				the session with not_supported_feature. Items
+ *				that don't fit in EAD_SIZE reach it as an empty
+ *				array; a critical one fails the session.
  * @return 			Ok or error code.
  */
 enum err edhoc_responder_run_extended(
@@ -224,5 +313,22 @@ enum export_label {
 enum err edhoc_exporter(enum hash_alg app_hash_alg, enum export_label label,
 			struct byte_array *prk_exporter,
 			struct byte_array *out);
+
+/**
+ * @brief 			Computes key material for an exporter label and
+ * 				context chosen by the application.
+ * 
+ * @param app_hash_alg 		The application hash algorithm.
+ * @param label 		A uint from the EDHOC Exporter Labels registry.
+ * @param[in] context 		The application context, or NULL
+ * 				for an empty context.
+ * @param[in] prk_exporter 	PRK computed with prk_out2exporter().
+ * @param[out] out 		The result of the computation.
+ * @return			Ok or error code.
+ */
+enum err edhoc_exporter_context(enum hash_alg app_hash_alg, uint32_t label,
+				struct byte_array *context,
+				struct byte_array *prk_exporter,
+				struct byte_array *out);
 
 #endif

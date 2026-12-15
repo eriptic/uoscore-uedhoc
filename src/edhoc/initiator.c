@@ -29,6 +29,7 @@
 #include "edhoc/th.h"
 #include "edhoc/txrx_wrapper.h"
 #include "edhoc/ciphertext.h"
+#include "edhoc/error_message.h"
 #include "edhoc/runtime_context.h"
 #include "edhoc/bstr_encode_decode.h"
 #include "edhoc/int_encode_decode.h"
@@ -70,6 +71,9 @@ enum err msg1_gen(const struct edhoc_initiator_context *c,
 {
 	struct message_1 m1;
 
+	/*EAD_1 is sent as is, it must be a sequence of EAD items*/
+	TRY(ead_items_check(c->ead_1.ptr, c->ead_1.len, false));
+
 	/*METHOD_CORR*/
 	m1.message_1_METHOD = (int32_t)c->method;
 
@@ -102,19 +106,17 @@ enum err msg1_gen(const struct edhoc_initiator_context *c,
 		m1.message_1_C_I_bstr.len = c->c_i.len;
 	}
 
-	if (c->ead_1.len != 0) {
-		/* ead_1 unprotected opaque auxiliary data */
-		m1.message_1_ead_1.value = c->ead_1.ptr;
-		m1.message_1_ead_1.len = c->ead_1.len;
-		m1.message_1_ead_1_present = true;
-	} else {
-		m1.message_1_ead_1_present = false;
-	}
-
 	size_t payload_len_out;
 	TRY_EXPECT(cbor_encode_message_1(rc->msg.ptr, rc->msg.len, &m1,
 					 &payload_len_out),
 		   0);
+	/*EAD_1 is a sequence of EAD items appended as is (RFC 9528 Section 3.8)*/
+	if (c->ead_1.len != 0) {
+		TRY(_memcpy_s(rc->msg.ptr + payload_len_out,
+			      rc->msg.len - (uint32_t)payload_len_out,
+			      c->ead_1.ptr, c->ead_1.len));
+		payload_len_out += c->ead_1.len;
+	}
 	rc->msg.len = (uint32_t)payload_len_out;
 
 	PRINT_ARRAY("message_1 (CBOR Sequence)", rc->msg.ptr, rc->msg.len);
@@ -144,7 +146,8 @@ static enum err msg2_process(const struct edhoc_initiator_context *c,
 	TRY(msg2_parse(&rc->msg, &g_y, &ciphertext));
 
 	/*calculate the DH shared secret*/
-	BYTE_ARRAY_NEW(g_xy, ECDH_SECRET_SIZE, ECDH_SECRET_SIZE);
+	struct byte_array g_xy =
+		BYTE_ARRAY_INIT(rc->g_xy_buf, ECDH_SECRET_SIZE);
 
 	TRY(shared_secret_derive(rc->suite.edhoc_ecdh, &c->x, &g_y, g_xy.ptr));
 	PRINT_ARRAY("G_XY (ECDH shared secret) ", g_xy.ptr, g_xy.len);
@@ -155,9 +158,10 @@ static enum err msg2_process(const struct edhoc_initiator_context *c,
 	TRY(th2_calculate(rc->suite.edhoc_hash, &rc->msg1_hash, &g_y, &th2));
 
 	/*calculate PRK_2e*/
-	BYTE_ARRAY_NEW(PRK_2e, PRK_SIZE, PRK_SIZE);
+	struct byte_array PRK_2e = BYTE_ARRAY_INIT(rc->prk_2e_buf, PRK_SIZE);
 	TRY(hkdf_extract(rc->suite.edhoc_hash, &th2, &g_xy, PRK_2e.ptr));
 	PRINT_ARRAY("PRK_2e", PRK_2e.ptr, PRK_2e.len);
+	secure_zero(rc->g_xy_buf, sizeof(rc->g_xy_buf));
 
 	BYTE_ARRAY_NEW(sign_or_mac, SIG_OR_MAC_SIZE, SIG_OR_MAC_SIZE);
 	BYTE_ARRAY_NEW(id_cred_r, ID_CRED_R_SIZE, ID_CRED_R_SIZE);
@@ -165,9 +169,13 @@ static enum err msg2_process(const struct edhoc_initiator_context *c,
 	plaintext.len = ciphertext.len;
 	TRY(check_buffer_size(PLAINTEXT2_SIZE, plaintext.len));
 
+	struct byte_array ead = rc->ead;
+
 	TRY(ciphertext_decrypt_split(CIPHERTEXT2, &rc->suite, c_r, &id_cred_r,
-				     &sign_or_mac, &rc->ead, &PRK_2e, &th2,
+				     &sign_or_mac, &ead, &PRK_2e, &th2,
 				     &ciphertext, &plaintext));
+	/*EAD_2 items that don't fit are ignored but covered by MAC_2*/
+	rc->ead.len = (ead.ptr == rc->ead.ptr) ? ead.len : 0;
 
 	/*check the authenticity of the responder*/
 	BYTE_ARRAY_NEW(cred_r, CRED_R_SIZE, CRED_R_SIZE);
@@ -183,9 +191,10 @@ static enum err msg2_process(const struct edhoc_initiator_context *c,
 	TRY(prk_derive(static_dh_r, rc->suite, SALT_3e2m, &th2, &PRK_2e, &g_r,
 		       &c->x, PRK_3e2m->ptr));
 	PRINT_ARRAY("prk_3e2m", PRK_3e2m->ptr, PRK_3e2m->len);
+	secure_zero(rc->prk_2e_buf, sizeof(rc->prk_2e_buf));
 
 	TRY(signature_or_mac(VERIFY, static_dh_r, &rc->suite, NULL, &pk,
-			     PRK_3e2m, c_r, &th2, &id_cred_r, &cred_r, &rc->ead,
+			     PRK_3e2m, c_r, &th2, &id_cred_r, &cred_r, &ead,
 			     MAC_2, &sign_or_mac));
 
 	TRY(th34_calculate(rc->suite.edhoc_hash, &th2, &plaintext, &cred_r,
@@ -205,6 +214,9 @@ static enum err msg3_only_gen(const struct edhoc_initiator_context *c,
 			      struct byte_array *PRK_3e2m,
 			      struct byte_array *prk_out)
 {
+	/*EAD_3 is sent as is, it must be a sequence of EAD items*/
+	TRY(ead_items_check(c->ead_3.ptr, c->ead_3.len, false));
+
 	BYTE_ARRAY_NEW(plaintext, PLAINTEXT3_SIZE,
 		       c->id_cred_i.len + AS_BSTR_SIZE(SIG_OR_MAC_SIZE) +
 			       c->ead_3.len);
@@ -224,6 +236,7 @@ static enum err msg3_only_gen(const struct edhoc_initiator_context *c,
 			   &ciphertext, &plaintext));
 
 	/*massage 3 create and send*/
+	rc->msg.len = sizeof(rc->msg_buf);
 	TRY(encode_bstr(&ciphertext, &rc->msg));
 	PRINT_ARRAY("msg3", rc->msg.ptr, rc->msg.len);
 
@@ -244,14 +257,13 @@ enum err msg3_gen(const struct edhoc_initiator_context *c,
 	bool static_dh_i = false, static_dh_r = false;
 	authentication_type_get(c->method, &static_dh_i, &static_dh_r);
 	BYTE_ARRAY_NEW(th3, HASH_SIZE, HASH_SIZE);
-	BYTE_ARRAY_NEW(PRK_3e2m, PRK_SIZE, PRK_SIZE);
 
 	/*process message 2*/
 	TRY(msg2_process(c, rc, cred_r_array, c_r, static_dh_i, static_dh_r,
-			 &th3, &PRK_3e2m));
+			 &th3, &rc->prk_3e2m));
 
 	/*generate message 3*/
-	TRY(msg3_only_gen(c, rc, static_dh_i, &th3, &PRK_3e2m, prk_out));
+	TRY(msg3_only_gen(c, rc, static_dh_i, &th3, &rc->prk_3e2m, prk_out));
 	return ok;
 }
 
@@ -267,12 +279,70 @@ enum err msg4_process(struct runtime_context *rc)
 	BYTE_ARRAY_NEW(plaintext4,
 		       PLAINTEXT4_SIZE + get_aead_mac_len(rc->suite.edhoc_aead),
 		       ciphertext4.len);
+#if EAD_SIZE != 0
+	rc->ead.ptr = rc->ead_buf;
+	rc->ead.len = sizeof(rc->ead_buf);
+#endif
+	struct byte_array ead = rc->ead;
+
 	TRY(ciphertext_decrypt_split(CIPHERTEXT4, &rc->suite, NULL, &NULL_ARRAY,
-				     &NULL_ARRAY, &rc->ead, &rc->prk_4e3m,
-				     &rc->th4, &ciphertext4, &plaintext4));
+				     &NULL_ARRAY, &ead, &rc->prk_4e3m, &rc->th4,
+				     &ciphertext4, &plaintext4));
+	/*EAD_4 items that don't fit are ignored*/
+	rc->ead.len = (ead.ptr == rc->ead.ptr) ? ead.len : 0;
 	return ok;
 }
 #endif // MESSAGE_4
+
+static enum err
+initiator_run(struct runtime_context *rc,
+	      const struct edhoc_initiator_context *c,
+	      struct cred_array *cred_r_array, struct byte_array *c_r_bytes,
+	      struct byte_array *prk_out, struct byte_array *err_msg,
+	      enum err (*tx)(void *sock, struct byte_array *data),
+	      enum err (*rx)(void *sock, struct byte_array *data),
+	      enum err (*ead_process)(void *params, struct byte_array *ead24))
+{
+	/*create and send message 1*/
+	TRY(msg1_gen(c, rc));
+	TRY(tx(c->sock, &rc->msg));
+
+	/*receive message 2*/
+	PRINT_MSG("waiting to receive message 2...\n");
+	rc->msg.len = sizeof(rc->msg_buf);
+	TRY(rx(c->sock, &rc->msg));
+	if (is_error_message(&rc->msg)) {
+		return error_message_take(&rc->msg, err_msg);
+	}
+
+	/*create and send message 3*/
+	enum err r = msg3_gen(c, rc, cred_r_array, c_r_bytes, prk_out);
+	if (r == ok) {
+		r = ead_deliver(ead_process, c->params_ead_process, &rc->ead);
+	}
+	if (r != ok) {
+		return error_message_report(r, NULL, err_msg, c->sock, tx);
+	}
+	TRY(tx(c->sock, &rc->msg));
+
+	/*receive message 4*/
+#ifdef MESSAGE_4
+	PRINT_MSG("waiting to receive message 4...\n");
+	rc->msg.len = sizeof(rc->msg_buf);
+	TRY(rx(c->sock, &rc->msg));
+	if (is_error_message(&rc->msg)) {
+		return error_message_take(&rc->msg, err_msg);
+	}
+	r = msg4_process(rc);
+	if (r == ok) {
+		r = ead_deliver(ead_process, c->params_ead_process, &rc->ead);
+	}
+	if (r != ok) {
+		return error_message_report(r, NULL, err_msg, c->sock, tx);
+	}
+#endif // MESSAGE_4
+	return ok;
+}
 
 enum err edhoc_initiator_run_extended(
 	const struct edhoc_initiator_context *c,
@@ -285,29 +355,13 @@ enum err edhoc_initiator_run_extended(
 	struct runtime_context rc = { 0 };
 	runtime_context_init(&rc);
 
-	/*create and send message 1*/
-	TRY(msg1_gen(c, &rc));
-	TRY(tx(c->sock, &rc.msg));
-
-	/*receive message 2*/
-	PRINT_MSG("waiting to receive message 2...\n");
-	rc.msg.len = sizeof(rc.msg_buf);
-	TRY(rx(c->sock, &rc.msg));
-
-	/*create and send message 3*/
-	TRY(msg3_gen(c, &rc, cred_r_array, c_r_bytes, prk_out));
-	TRY(ead_process(c->params_ead_process, &rc.ead));
-	TRY(tx(c->sock, &rc.msg));
-
-	/*receive message 4*/
-#ifdef MESSAGE_4
-	PRINT_MSG("waiting to receive message 4...\n");
-	rc.msg.len = sizeof(rc.msg_buf);
-	TRY(rx(c->sock, &rc.msg));
-	TRY(msg4_process(&rc));
-	TRY(ead_process(c->params_ead_process, &rc.ead));
-#endif // MESSAGE_4
-	return ok;
+	enum err r = initiator_run(&rc, c, cred_r_array, c_r_bytes, prk_out,
+				   err_msg, tx, rx, ead_process);
+	secure_zero(&rc, sizeof(rc));
+	if (r != ok) {
+		secure_zero(prk_out->ptr, prk_out->len);
+	}
+	return r;
 }
 
 enum err edhoc_initiator_run(

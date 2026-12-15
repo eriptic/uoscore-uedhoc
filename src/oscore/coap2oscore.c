@@ -555,7 +555,7 @@ static enum err encrypt_wrapper(struct byte_array *plaintext,
 
 	/* Encrypt the plaintext */
 	TRY(oscore_cose_encrypt(plaintext, ciphertext, &nonce, &aad,
-				&c->sc.sender_key));
+				&c->sc.sender_key, c->sc.sender_key_id));
 
 	/* Update nonce only after successful encryption (for handling future responses). */
 	if (use_new_piv) {
@@ -576,7 +576,7 @@ static enum err encrypt_wrapper(struct byte_array *plaintext,
 
 /**
  *@brief 	Converts a CoAP packet to OSCORE packet
- *@note		For messaging layer packets (simple ACK with no payload, code 0.00),
+ *@note		For messaging layer packets (Empty messages, code 0.00),
  *			encryption is dismissed and raw input buffer is copied,
  *			as specified at section 4.2 in RFC8613.
  *@param	buf_o_coap a buffer containing a CoAP packet
@@ -608,14 +608,20 @@ enum err coap2oscore(uint8_t *buf_o_coap, uint32_t buf_o_coap_len,
 	memset(&o_coap_pkt, 0, sizeof(o_coap_pkt));
 	TRY(coap_deserialize(&buf, &o_coap_pkt));
 
-	/* Dismiss OSCORE encryption if messaging layer detected (simple ACK, code=0.00) */
-	if ((TYPE_ACK == o_coap_pkt.header.type) &&
-	    (CODE_EMPTY == o_coap_pkt.header.code)) {
+	/* Dismiss OSCORE encryption if messaging layer detected (Empty message: ACK, Reset or ping, code=0.00) */
+	if (CODE_EMPTY == o_coap_pkt.header.code) {
 		PRINT_MSG(
 			"Messaging Layer CoAP packet detected, encryption dismissed\n");
 		*buf_oscore_len = buf_o_coap_len;
 		return _memcpy_s(buf_oscore, buf_o_coap_len, buf_o_coap,
 				 buf_o_coap_len);
+	}
+
+	/* Nested OSCORE is not defined, see 4.1.3.7. */
+	for (uint8_t i = 0; i < o_coap_pkt.options_cnt; i++) {
+		if (OSCORE == o_coap_pkt.options[i].option_number) {
+			return not_supported_feature;
+		}
 	}
 
 	/* 1. Divide CoAP options into E-option and U-option */

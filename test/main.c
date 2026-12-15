@@ -64,6 +64,36 @@
 #define T_KID_RETRIEVE_CRED 48
 #define TEST_EDHOC_INITIATOR_EMPTY_C_R 49
 #define TEST_EDHOC_RESPONDER_EMPTY_C_R 50
+#define T_RETRIEVE_CRED_UNCOMPRESSED_G 51
+#define T_ID_CRED_MAP_PLAINTEXT_SPLIT 52
+#define T_ID_CRED_MAP_NESTING 53
+#define T_MESSAGE_4_EAD 54
+#define T_MESSAGE_3_LARGER_THAN_MESSAGE_2 55
+#define T_MESSAGE_4_LARGER_THAN_MESSAGE_3 56
+#define T_RETRIEVE_CALLBACK 57
+#define T12_OSCORE_SERVER_REPLAY_MULTI_BYTE_PIV 58
+#define T_ERROR_MESSAGE_ENCODING 59
+#define T_ERROR_MESSAGE_EXCHANGE 60
+#define TEST_EDHOC_RESPONDER_ERROR_MESSAGE 61
+#define T_IDENTIFIER_ENCODING 62
+#define T_EXPORTER_CONTEXT 63
+#define T25_OSCORE_SERVER_UNKNOWN_COAP_VERSION 64
+#define T26_OSCORE_EMPTY_MESSAGES 65
+#define T13_OSCORE_LONG_IDS 66
+#define T_SECURE_ZERO 67
+#define T_MESSAGE_CDDL 68
+#define T14_OSCORE_MASTER_SECRET_KEY_ID 69
+#define T505_OSCORE_CONTEXT_DEINIT 70
+#define T15_OSCORE_CLIENT_REFUSES_NESTED_OSCORE 79
+#define T16_OSCORE_SERVER_REFUSES_NESTED_OSCORE 80
+#define T_EAD_1_ITEMS_SENT 71
+#define T_EAD_1_CRITICAL_ITEM_NOT_DROPPED 72
+#define T_EAD_NULL_CALLBACK 73
+#define T_EAD_2_3_ITEMS 74
+#define T_EAD_IGNORED_WITHOUT_ROOM 75
+#define T_EAD_2_3_PADDING_WITHOUT_ROOM 76
+#define T_EAD_BAD_OUTGOING 77
+#define T_EAD_4_ITEMS 78
 
 // if this macro is defined all tests will be executed
  #define EXECUTE_ALL_TESTS
@@ -157,6 +187,34 @@ ZTEST(uoscore_uedhoc, t10_oscore)
 {
 	skip(T10_OSCORE_CLIENT_SERVER_AFTER_REBOOT,
 	     t10_oscore_client_server_after_reboot);
+}
+
+ZTEST(uoscore_uedhoc, t12_oscore)
+{
+	skip(T12_OSCORE_SERVER_REPLAY_MULTI_BYTE_PIV,
+	     t12_oscore_server_replay_multi_byte_piv);
+}
+
+ZTEST(uoscore_uedhoc, t13_oscore_long_ids)
+{
+	skip(T13_OSCORE_LONG_IDS, t13_oscore_long_ids);
+}
+
+ZTEST(uoscore_uedhoc, t14_oscore_master_secret_key_id)
+{
+	skip(T14_OSCORE_MASTER_SECRET_KEY_ID, t14_oscore_master_secret_key_id);
+}
+
+ZTEST(uoscore_uedhoc, t15_oscore_client_refuses_nested_oscore)
+{
+	skip(T15_OSCORE_CLIENT_REFUSES_NESTED_OSCORE,
+	     t15_oscore_client_refuses_nested_oscore);
+}
+
+ZTEST(uoscore_uedhoc, t16_oscore_server_refuses_nested_oscore)
+{
+	skip(T16_OSCORE_SERVER_REFUSES_NESTED_OSCORE,
+	     t16_oscore_server_refuses_nested_oscore);
 }
 
 ZTEST(uoscore_uedhoc, t100_oscore)
@@ -277,6 +335,11 @@ ZTEST(uoscore_uedhoc, t503_oscore)
 	skip(T503_DERIVE_CORNER_CASE, t503_derive_corner_case);
 }
 
+ZTEST(uoscore_uedhoc, t505_oscore)
+{
+	skip(T505_OSCORE_CONTEXT_DEINIT, t505_oscore_context_deinit);
+}
+
 ZTEST(uoscore_uedhoc, t600_oscore)
 {
 	skip(T600_SERVER_REPLAY_INIT_TEST, t600_server_replay_init_test);
@@ -364,6 +427,134 @@ ZTEST(uoscore_uedhoc, t_kid_retrieve_cred)
 {
 	skip(T_KID_RETRIEVE_CRED, t_kid_retrieve_cred);
 }
+
+ZTEST(uoscore_uedhoc, t_retrieve_cred_uncompressed_g)
+{
+	skip(T_RETRIEVE_CRED_UNCOMPRESSED_G, t_retrieve_cred_uncompressed_g);
+}
+
+ZTEST(uoscore_uedhoc, t_secure_zero)
+{
+	skip(T_SECURE_ZERO, t_secure_zero);
+}  
+  
+ZTEST(uoscore_uedhoc, t_message_cddl)
+{
+	skip(T_MESSAGE_CDDL, t_message_cddl);
+}
+
+ZTEST(uoscore_uedhoc, t_id_cred_map_plaintext_split)
+{
+	skip(T_ID_CRED_MAP_PLAINTEXT_SPLIT, t_id_cred_map_plaintext_split);
+}
+
+ZTEST(uoscore_uedhoc, t_id_cred_map_nesting)
+{
+	skip(T_ID_CRED_MAP_NESTING, t_id_cred_map_nesting);
+}  
+  
+ZTEST(uoscore_uedhoc, t_message_4_ead)
+{
+	skip(T_MESSAGE_4_EAD, t_message_4_ead);
+}
+
+ZTEST(uoscore_uedhoc, t_message_3_larger_than_message_2)
+{
+	skip(T_MESSAGE_3_LARGER_THAN_MESSAGE_2,
+	     t_message_3_larger_than_message_2);
+}
+
+ZTEST(uoscore_uedhoc, t_error_message_encoding)
+{
+	skip(T_ERROR_MESSAGE_ENCODING, t_error_message_encoding);
+}
+
+ZTEST(uoscore_uedhoc, t_error_message_exchange)
+{
+	skip(T_ERROR_MESSAGE_EXCHANGE, t_error_message_exchange);
+}
+
+ZTEST(uoscore_uedhoc, test_edhoc_responder_error_message)
+{
+	skip(TEST_EDHOC_RESPONDER_ERROR_MESSAGE,
+	     test_edhoc_responder_error_message);
+}
+  
+#ifdef MESSAGE_4
+ZTEST(uoscore_uedhoc, t_message_4_larger_than_message_3)
+{
+	skip(T_MESSAGE_4_LARGER_THAN_MESSAGE_3,
+	     t_message_4_larger_than_message_3);
+}
+#endif
+
+ZTEST(uoscore_uedhoc, t_identifier_encoding)
+{
+	skip(T_IDENTIFIER_ENCODING, t_identifier_encoding);
+}  
+  
+ZTEST(uoscore_uedhoc, t_exporter_context)
+{
+	skip(T_EXPORTER_CONTEXT, t_exporter_context);
+}  
+  
+ZTEST(uoscore_uedhoc, t25_oscore_server_unknown_coap_version)
+{
+	skip(T25_OSCORE_SERVER_UNKNOWN_COAP_VERSION, t25_oscore_server_unknown_coap_version);
+}
+
+ZTEST(uoscore_uedhoc, t26_oscore_empty_messages)
+{
+	skip(T26_OSCORE_EMPTY_MESSAGES, t26_oscore_empty_messages);
+}  
+  
+ZTEST(uoscore_uedhoc, t_retrieve_callback)
+{
+	skip(T_RETRIEVE_CALLBACK, t_retrieve_callback);
+}
+
+ZTEST(uoscore_uedhoc, t_ead_1_items_sent)
+{
+	skip(T_EAD_1_ITEMS_SENT, t_ead_1_items_sent);
+}
+
+ZTEST(uoscore_uedhoc, t_ead_1_critical_item_not_dropped)
+{
+	skip(T_EAD_1_CRITICAL_ITEM_NOT_DROPPED,
+	     t_ead_1_critical_item_not_dropped);
+}
+
+ZTEST(uoscore_uedhoc, t_ead_null_callback)
+{
+	skip(T_EAD_NULL_CALLBACK, t_ead_null_callback);
+}
+
+ZTEST(uoscore_uedhoc, t_ead_2_3_items)
+{
+	skip(T_EAD_2_3_ITEMS, t_ead_2_3_items);
+}
+
+ZTEST(uoscore_uedhoc, t_ead_ignored_without_room)
+{
+	skip(T_EAD_IGNORED_WITHOUT_ROOM, t_ead_ignored_without_room);
+}
+
+ZTEST(uoscore_uedhoc, t_ead_2_3_padding_without_room)
+{
+	skip(T_EAD_2_3_PADDING_WITHOUT_ROOM, t_ead_2_3_padding_without_room);
+}
+
+ZTEST(uoscore_uedhoc, t_ead_bad_outgoing)
+{
+	skip(T_EAD_BAD_OUTGOING, t_ead_bad_outgoing);
+}
+
+#ifdef MESSAGE_4
+ZTEST(uoscore_uedhoc, t_ead_4_items)
+{
+	skip(T_EAD_4_ITEMS, t_ead_4_items);
+}
+#endif
 
 /*
  * In order to measure the latency of coap2oscore, oscore2coap, 

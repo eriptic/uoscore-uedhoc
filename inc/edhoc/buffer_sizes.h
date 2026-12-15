@@ -39,7 +39,9 @@
 #define SUITES_I_SIZE 6
 #endif
 
+#ifndef MAX
 #define MAX(a, b) (((a) > (b)) ? (a) : (b))
+#endif
 
 #define BSTR_ENCODING_OVERHEAD(x)                                              \
 	(((x) <= 5) ? 1 : ((x) <= UINT8_MAX) ? 2 : ((x) <= UINT16_MAX) ? 3 : 5)
@@ -67,11 +69,11 @@
 #define SIG_OR_MAC_SIZE 64
 #define COSE_SIGN1_STR_LEN 10 /* The length of the string "Signature1" */
 #define COSE_ENC0_STR_LEN 8 /* The length of the string "Encrypt0"   */
-#define CBOR_ENCODED_UINT 2
+#define CBOR_ENCODED_UINT 5
 #define CBOR_ARRAY_4_ELEMENTS_OVERHEAD 1
 
 #define PLAINTEXT2_SIZE                                                        \
-	(AS_BSTR_SIZE(C_R_SIZE) + ID_CRED_I_SIZE +                             \
+	(AS_BSTR_SIZE(C_R_SIZE) + ID_CRED_R_SIZE +                             \
 	 AS_BSTR_SIZE(SIG_OR_MAC_SIZE) + EAD_SIZE)
 #define CIPHERTEXT2_SIZE PLAINTEXT2_SIZE
 #define G_Y_CIPHERTEXT_2 (G_Y_SIZE + CIPHERTEXT2_SIZE)

@@ -31,8 +31,7 @@ static bool encode_message_1(
 	&& ((zcbor_bstr_encode(state, (&(*input).message_1_G_X))))
 	&& ((((*input).message_1_C_I_choice == message_1_C_I_int_c) ? ((zcbor_int32_encode(state, (&(*input).message_1_C_I_int))))
 	: (((*input).message_1_C_I_choice == message_1_C_I_bstr_c) ? ((zcbor_bstr_encode(state, (&(*input).message_1_C_I_bstr))))
-	: false)))
-	&& (!(*input).message_1_ead_1_present || zcbor_bstr_encode(state, (&(*input).message_1_ead_1))))));
+	: false))))));
 
 	if (!tmp_result) {
 		zcbor_trace_file(state);
@@ -54,5 +53,5 @@ int cbor_encode_message_1(
 	zcbor_state_t states[4];
 
 	return zcbor_entry_function(payload, payload_len, (void *)input, payload_len_out, states,
-		(zcbor_decoder_t *)encode_message_1, sizeof(states) / sizeof(zcbor_state_t), 5);
+		(zcbor_decoder_t *)encode_message_1, sizeof(states) / sizeof(zcbor_state_t), 4);
 }

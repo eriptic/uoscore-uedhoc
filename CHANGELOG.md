@@ -46,9 +46,54 @@ version tags.
   OSCORE IDs from it.
 - **Cipher suites:** the responder now rejects suites that aren't in
   `suites_r`.
+- **Error messages:** an `edhoc_*_run` caller that passes a non-empty `err_msg`
+  buffer now gets one extra `tx` when a session fails.
+- **Observe value:** `oscore2coap()` now gives a notification an Observe value
+  from the three least significant bytes of its Partial IV. When the server's
+  Sender Sequence Number is at 0x7FFFFF or more in those bytes, which a uoscore
+  server with the default `OSCORE_SSN_OVERFLOW_VALUE` never reaches, Zephyr's
+  `coap_response_received()` drops the first notification and every later one
+  until the value wraps below 0x7FFFFF. Before, it got only the first one.
+- **EAD on the wire:** EAD_1 is sent as EAD items, no longer wrapped in a
+  byte string, and a message_1 with a byte string in its place is rejected.
+  `ead_1`, `ead_2`, `ead_3` and `ead_4` in the contexts must hold a sequence of
+  EAD items; other bytes fail with `cbor_decoding_error` before the message is
+  sent.
+  If received EAD doesn't fit in the EAD buffer (always the case with
+  `EAD_SIZE=0`), its non-critical items are ignored as long as the message fits
+  the library's other buffers, and a critical item fails the session with
+  `not_supported_feature`. Malformed EAD fails with `cbor_decoding_error`.
+- **EAD callback:** `ead_process` may be NULL; a received critical EAD item
+  then fails the session with `not_supported_feature`.
 
 ### Added
 
+- EDHOC: error messages (RFC 9528 Section 6). With an `err_msg` buffer,
+  `edhoc_*_run` sends error code 1 or 2 through `tx` and returns a received
+  error message there. `edhoc_error_encode()` and `edhoc_error_decode()` are for
+  callers that drive the steps themselves ([#107]).
+- **Empty messages:** `coap2oscore()` now passes a Reset or ping through
+  unprotected, as it already did for an Empty ACK, so the receiving
+  `oscore2coap()` returns `not_oscore_pkt` for it. Handle that return for
+  Empty messages.
+- **prk_out on failure:** `edhoc_initiator_run()`, `edhoc_responder_run()` and
+  their `_extended` versions clear `prk_out` when they return an error, also
+  when only sending the last message failed.
+- **Compatibility with drafts:** an int `kid` outside -24..23, the form of drafts
+  before RFC 9528, is rejected. Earlier versions accepted it.
+- EDHOC: optional `retrieve` callback in `struct cred_array`. It gives the
+  application the received ID_CRED_x (RFC 9528 Section 3.5) and lets it
+  provide CRED_x and the public key, e.g., after validating a certificate
+  chain ([#95]).
+- EDHOC: `edhoc_exporter_context()` derives key material for an exporter
+  label and context chosen by the application (RFC 9528 Section 4.2.1).
+  `edhoc_exporter()` takes only the labels of `enum export_label` and an
+  empty context ([#103]).
+- OSCORE: the master secret can be given as a PSA key ID
+  (`master_secret_id` in `struct oscore_init_params`, Mbed TLS only). The
+  Sender and Recipient Keys are then derived into volatile PSA keys, so no
+  key bytes are held in RAM. New `oscore_context_deinit()` releases them.
+  See the README for the PSA configuration it needs ([#98]).
 - CMake build: top-level `CMakeLists.txt` with one `uoscore-uedhoc` target,
   named configuration options and `CMakePresets.json` with three presets
   (`default`, `legacy-makefile-config`, `ci`).
@@ -106,7 +151,11 @@ version tags.
   scenarios now.
 
 ### Fixed
-
+- EDHOC: a static DH public key given as an uncompressed P-256 point (65
+  bytes) in `other_party_cred.g` is now used as its x-coordinate. It was
+  converted to a 33-byte compressed point, which the TinyCrypt backend misread
+  as an x-coordinate and the Mbed TLS backend rejected, so the session
+  failed.
 - edhoc: the responder keeps an int C_I in its CBOR encoding and rejects ints
   outside -24..23 ([#87]).
 - edhoc: check return values that were ignored in some places ([#87]).
@@ -120,8 +169,66 @@ version tags.
   (measured on the KIT_PSE84_AI), which overflowed. They now have 10240 bytes
   (`STACKSIZE`, can be overridden at build time). `REPORT_STACK_USAGE` builds
   again with the current `thread_analyzer_print()` API.
+- EDHOC: `PLAINTEXT2_SIZE` is computed from `ID_CRED_R_SIZE`. It used
+  `ID_CRED_I_SIZE`, so a message_2 with an ID_CRED_R larger than
+  `ID_CRED_I_SIZE` was rejected ([#93]).
+- EDHOC: a map in ID_CRED_x is kept as sent. A map with a chain of several
+  certificates (`x5chain`) or with an unknown label (e.g., `kccs`) made a
+  message fail to decode or to encode, and other maps were lost or re-encoded
+  ([#94]).
+- EDHOC: the initiator now receives a non-empty EAD_4. It decoded EAD_4 as a
+  byte string, while the responder sends EAD items, so message_4 failed to
+  process ([#96]).
+- EDHOC: the initiator now encodes a message_3 larger than the message_2 it
+  received. It reported success but sent a truncated message_3 ([#89], [#92]).
+- EDHOC: the responder now encodes a message_4 larger than the message_3 it
+  received, e.g. one with a large EAD_4. It used the length of message_3 as
+  the space for message_4, so encoding failed and the handshake ended with an
+  error after message_3 ([#105]).
+- OSCORE: with `VLA` defined, a buffer of size 0 is no longer declared as a
+  zero-length array, which is undefined behavior in C. `coap_serialize()`
+  declared one for a CoAP message without options ([#106]).
+- OSCORE: the server replay window records the full sequence number of an
+  accepted request. It recorded only the first byte of the Partial IV, so from
+  sequence number 256 on nothing was recorded and replayed requests were
+  accepted ([#91]).
+- EDHOC: C_I, C_R and a `kid` sent as a byte string that has to be sent as an
+  int, and an ID_CRED_x map holding only a `kid`, are rejected (RFC 9528
+  Sections 3.3.2 and 3.5.3.2). They were accepted in that long form ([#104]).
+- OSCORE: a message with an unknown CoAP version is now rejected (RFC 7252
+  Section 3), and every Empty message (code 0.00) passes through
+  `coap2oscore()` unprotected. Only an Empty ACK did; a Reset or ping was
+  encrypted as a request. An Empty message with anything after the header is
+  now rejected as a format error (RFC 7252 Section 4.1) ([#102]).
+- OSCORE: `MAX_AAD_LEN` fits the longest `kid` and Partial IV. Encoding failed
+  once together they exceeded 7 bytes.
+- EDHOC: shared secrets and intermediate keys are cleared once used (RFC 9528
+  Section 9.8).
+- EDHOC: trailing bytes after message_2, message_3 and message_4, and a G_X of
+  the wrong length are rejected (RFC 9528 Section 9.8).
+- EDHOC: an int `kid` outside -24..23 is rejected (RFC 9528 Section 3.5.3.2).
+- OSCORE: `oscore2coap()` sets the Observe option of a notification to the
+  three least significant bytes of its Partial IV (RFC 8613 Section 4.1.3.5.2).
+  It was always empty, so Observe clients that order notifications by it, such
+  as Zephyr's `coap_response_received()`, dropped every notification after the
+  first ([#41]).
+- OSCORE: a message that already has an OSCORE option is refused, both by
+  `coap2oscore()` and inside the decrypted message in `oscore2coap()`
+  (RFC 8613 Section 4.1.3.7) ([#110]).
+- EDHOC: EAD_1, EAD_2, EAD_3 and EAD_4 are handled as sequences of EAD items
+  (RFC 9528 Section 3.8). The initiator wrapped EAD_1 in a byte string, the
+  responder ignored an EAD_1 sent as items, and both sides dropped EAD_2 and
+  EAD_3 items, so the application never saw them and Signature_or_MAC_2 or
+  Signature_or_MAC_3 failed to verify. EAD_4 was passed on without being
+  checked ([#108]).
+- EDHOC: the responder receives an EAD_3 longer than the EAD_1 it received
+  ([#108]).
+- EDHOC: `edhoc/buffer_sizes.h` defines `MAX()` only if it is not defined
+  yet. Including it after a platform header that defines `MAX()`, e.g.
+  Zephyr's `sys/util.h`, caused a macro redefinition warning. This causes
+  an error with `-Werror`.
 
-## [3.1.1] - 2026-10-21
+## [3.2.0] - 2026-10-21
 
 ### Added
 
@@ -212,3 +319,20 @@ version tags.
 [#85]: https://github.com/eriptic/uoscore-uedhoc/pull/85
 [#86]: https://github.com/eriptic/uoscore-uedhoc/pull/86
 [#87]: https://github.com/eriptic/uoscore-uedhoc/pull/87
+[#93]: https://github.com/eriptic/uoscore-uedhoc/pull/93
+[#94]: https://github.com/eriptic/uoscore-uedhoc/pull/94
+[#95]: https://github.com/eriptic/uoscore-uedhoc/pull/95
+[#96]: https://github.com/eriptic/uoscore-uedhoc/pull/96
+[#89]: https://github.com/eriptic/uoscore-uedhoc/issues/89
+[#92]: https://github.com/eriptic/uoscore-uedhoc/pull/92
+[#91]: https://github.com/eriptic/uoscore-uedhoc/pull/91
+[#108]: https://github.com/eriptic/uoscore-uedhoc/pull/108
+[#107]: https://github.com/eriptic/uoscore-uedhoc/pull/107
+[#105]: https://github.com/eriptic/uoscore-uedhoc/pull/105
+[#110]: https://github.com/eriptic/uoscore-uedhoc/pull/110
+[#104]: https://github.com/eriptic/uoscore-uedhoc/pull/104
+[#103]: https://github.com/eriptic/uoscore-uedhoc/pull/103
+[#102]: https://github.com/eriptic/uoscore-uedhoc/pull/102
+[#106]: https://github.com/eriptic/uoscore-uedhoc/pull/106
+[#98]: https://github.com/eriptic/uoscore-uedhoc/pull/98
+[#41]: https://github.com/eriptic/uoscore-uedhoc/issues/41

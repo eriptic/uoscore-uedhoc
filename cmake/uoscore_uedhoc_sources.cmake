@@ -50,6 +50,7 @@ set(UEDHOC_SOURCES
   src/edhoc/edhoc_cose.c
   src/edhoc/edhoc_exporter.c
   src/edhoc/edhoc_method_type.c
+  src/edhoc/error_message.c
   src/edhoc/hkdf_info.c
   src/edhoc/initiator.c
   src/edhoc/int_encode_decode.c
@@ -70,8 +71,6 @@ set(UEDHOC_SOURCES
   src/cbor/edhoc_decode_message_1.c
   src/cbor/edhoc_decode_message_2.c
   src/cbor/edhoc_decode_message_3.c
-  src/cbor/edhoc_decode_plaintext2.c
-  src/cbor/edhoc_decode_plaintext3.c
   src/cbor/edhoc_encode_bstr_type.c
   src/cbor/edhoc_encode_data_2.c
   src/cbor/edhoc_encode_enc_structure.c
