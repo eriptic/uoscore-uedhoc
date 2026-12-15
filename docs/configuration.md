@@ -22,7 +22,6 @@ application and the library always use the same values.
 |---|---|---|---|
 | `UOSCORE_UEDHOC_WITH_OSCORE`, `UOSCORE_UEDHOC_WITH_EDHOC` | `CONFIG_UOSCORE`, `CONFIG_UEDHOC` | | ON |
 | `UOSCORE_UEDHOC_COMPACT25519` | `CONFIG_UOSCORE_UEDHOC_COMPACT25519` | `COMPACT25519` | ON |
-| `UOSCORE_UEDHOC_TINYCRYPT` (deprecated) | `CONFIG_UOSCORE_UEDHOC_TINYCRYPT` | `TINYCRYPT` | OFF |
 | `UOSCORE_UEDHOC_DEBUG_PRINT` | `CONFIG_UOSCORE_DEBUG`, `CONFIG_UEDHOC_DEBUG` | `DEBUG_PRINT` | OFF |
 | `UOSCORE_UEDHOC_NVM_SUPPORT` | `CONFIG_UOSCORE_NVM_SUPPORT` | `OSCORE_NVM_SUPPORT` | OFF |
 | `UOSCORE_UEDHOC_VLA` | `CONFIG_UOSCORE_UEDHOC_VLA` | `VLA` | OFF |
@@ -68,12 +67,12 @@ west build ... -- -DEXTRA_CFLAGS=-DMAX_KID_CONTEXT_LEN=16
 
 ## Crypto engines
 
-Mbed TLS (PSA Crypto) is always required. `TINYCRYPT` and `COMPACT25519` add
-other implementations for some operations.
+Mbed TLS (PSA Crypto) is always required. `COMPACT25519` adds X25519 and
+Ed25519, which EDHOC suites 0 and 1 need.
 
 | Protocol | Suite | Method | Engines |
 |---|---|---|---|
-| OSCORE | | | MBEDTLS (optionally with TINYCRYPT) |
+| OSCORE | | | MBEDTLS |
 | EDHOC | 0/1 | 0/1/2 | MBEDTLS with COMPACT25519 (Ed25519 signatures) |
 | EDHOC | 0/1 | 3 | MBEDTLS |
 | EDHOC | 2/3 | 0/1/2/3 | MBEDTLS |
@@ -81,7 +80,7 @@ other implementations for some operations.
 To use another crypto library or a hardware accelerator, implement the
 functions of
 [include/common/crypto_wrapper.h](../include/common/crypto_wrapper.h). The
-Mbed TLS, TinyCrypt and compact25519 versions are in
+Mbed TLS and compact25519 versions are in
 [src/common/crypto_wrapper.c](../src/common/crypto_wrapper.c).
 
 ## Dependencies
@@ -93,7 +92,6 @@ The library links its dependencies by CMake target name:
 | `MbedTLS::mbedx509`, `MbedTLS::mbedcrypto` | Crypto (always) |
 | `zcbor` | CBOR encoding and decoding (always) |
 | `compact25519` | X25519 and Ed25519 (with `UOSCORE_UEDHOC_COMPACT25519`) |
-| `tinycrypt` | With `UOSCORE_UEDHOC_TINYCRYPT` |
 
 There are three ways to provide them:
 
@@ -107,9 +105,7 @@ There are three ways to provide them:
 way.
 
 The Zephyr module uses Zephyr's zcbor and Mbed TLS modules. It builds
-compact25519 from `externals/compact25519`. With
-`CONFIG_UOSCORE_UEDHOC_EXTERNAL_DEPS=y`, the application provides all
-dependencies instead, see [test/CMakeLists.txt](../test/CMakeLists.txt).
+compact25519 from `externals/compact25519`.
 
 ## Linking the archive by hand
 

@@ -297,10 +297,6 @@ int main()
 		PRINT_ARRAY("public ephemeral DH key", c_r.y.ptr, c_r.y.len);
 #endif
 
-#ifdef TINYCRYPT
-		/* Register RNG function */
-		uECC_set_rng(default_CSPRNG);
-#endif
 
 		TRY(edhoc_responder_run(&c_r, &cred_i_array, &err_msg, &PRK_out,
 					tx, rx, ead_process));

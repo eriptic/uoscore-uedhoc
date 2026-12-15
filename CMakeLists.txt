@@ -28,8 +28,6 @@ endif()
 # Configuration inputs
 # ------------------------------------------------------------------------------
 
-option(UOSCORE_UEDHOC_TINYCRYPT
-  "Also use TinyCrypt, preferred over Mbed TLS where crypto_wrapper.c supports it (deprecated)" OFF)
 option(UOSCORE_UEDHOC_COMPACT25519
   "Use compact25519 for X25519 and Ed25519 (EDHOC suites 0 and 1)" ON)
 option(UOSCORE_UEDHOC_WITH_OSCORE "Build the OSCORE part" ON)
@@ -40,7 +38,7 @@ option(UOSCORE_UEDHOC_NVM_SUPPORT
 option(UOSCORE_UEDHOC_VLA "Size buffers at runtime with variable length arrays (VLA)" OFF)
 option(UOSCORE_UEDHOC_MESSAGE_4 "Use EDHOC message_4 (MESSAGE_4)" OFF)
 option(UOSCORE_UEDHOC_VENDORED_DEPS
-  "Build Mbed TLS, zcbor, compact25519 and TinyCrypt from externals/" ${uoscore_uedhoc_IS_TOP_LEVEL})
+  "Build Mbed TLS, zcbor and compact25519 from externals/" ${uoscore_uedhoc_IS_TOP_LEVEL})
 
 # Buffer sizes and limits. Empty means: keep the default from the header.
 set(UOSCORE_UEDHOC_SIZE_OPTIONS
@@ -87,15 +85,11 @@ if(UOSCORE_UEDHOC_VENDORED_DEPS)
 endif()
 
 if(NOT DEFINED UOSCORE_UEDHOC_DEPENDENCY_TARGETS)
-  # Mbed TLS is always needed: src/common/crypto_p256.c and the X.509 code use
-  # PSA and Mbed TLS also when TinyCrypt is enabled.
+  # Mbed TLS (PSA Crypto) provides the crypto.
   if(NOT TARGET MbedTLS::mbedcrypto)
     find_package(MbedTLS 3.6 CONFIG REQUIRED)
   endif()
   set(UOSCORE_UEDHOC_DEPENDENCY_TARGETS zcbor MbedTLS::mbedx509 MbedTLS::mbedcrypto)
-  if(UOSCORE_UEDHOC_TINYCRYPT)
-    list(APPEND UOSCORE_UEDHOC_DEPENDENCY_TARGETS tinycrypt)
-  endif()
   if(UOSCORE_UEDHOC_COMPACT25519)
     list(APPEND UOSCORE_UEDHOC_DEPENDENCY_TARGETS compact25519)
   endif()
@@ -168,7 +162,7 @@ endforeach()
 
 # Macros used only by the library's .c files.
 target_compile_definitions(uoscore-uedhoc PRIVATE MBEDTLS)
-foreach(flag IN ITEMS TINYCRYPT COMPACT25519 MESSAGE_4)
+foreach(flag IN ITEMS COMPACT25519 MESSAGE_4)
   if(UOSCORE_UEDHOC_${flag})
     target_compile_definitions(uoscore-uedhoc PRIVATE ${flag})
   endif()

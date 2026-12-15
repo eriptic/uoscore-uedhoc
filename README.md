@@ -29,8 +29,8 @@ protocol.
 - OSCORE with AES-CCM-16-64-128 and SHA-256.
 - EDHOC with methods 0 to 3, the cipher suites below and optional message_4.
 - Stack memory only.
-- Crypto: Mbed TLS (PSA Crypto). compact25519 and TinyCrypt can be added for
-  some operations. Other libraries or hardware accelerators can be added, see
+- Crypto: Mbed TLS (PSA Crypto), and compact25519 for X25519 and Ed25519.
+  Other libraries or hardware accelerators can be added, see
   [Crypto engines](docs/configuration.md#crypto-engines).
 - Builds with CMake 3.28 or newer, and as a Zephyr module.
 

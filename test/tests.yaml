@@ -20,13 +20,6 @@ tests:
       - CONFIG_UOSCORE_UEDHOC_VLA=y
       - CONFIG_UEDHOC_MESSAGE_4=y
 
-  # TinyCrypt is not in Zephyr: zcbor and Mbed TLS come from externals/ too.
-  uoscore_uedhoc.tinycrypt:
-    extra_conf_files:
-      - overlay-external-deps.conf
-    extra_configs:
-      - CONFIG_UOSCORE_UEDHOC_TINYCRYPT=y
-
   # AddressSanitizer exists only on the posix (native_sim) boards.
   uoscore_uedhoc.asan:
     arch_allow: posix

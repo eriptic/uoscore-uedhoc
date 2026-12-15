@@ -20,7 +20,6 @@ This command is the one CI runs. It builds and runs every configuration on
 |--------------------------------------|------------------------------------------------------|------------------|
 | `uoscore_uedhoc.default`             | Default build                                        | all              |
 | `uoscore_uedhoc.vla_message_4`       | Variable-length arrays and EDHOC message 4           | all              |
-| `uoscore_uedhoc.tinycrypt`           | TinyCrypt instead of Mbed TLS                        | all              |
 | `uoscore_uedhoc.asan`                | AddressSanitizer                                     | `native_sim` only |
 | `uoscore_uedhoc.asan.vla`            | AddressSanitizer and variable-length arrays          | `native_sim` only |
 | `uoscore_uedhoc.asan.message_4`      | AddressSanitizer and EDHOC message 4                 | `native_sim` only |
@@ -127,10 +126,6 @@ west build -d build/test -t run
 The library uses two Zephyr modules: zcbor and Mbed TLS (PSA Crypto). Only
 compact25519 comes from `externals/`. It provides Ed25519 for EDHOC suites 0
 and 1.
-
-TinyCrypt is not part of Zephyr. Because of that, `uoscore_uedhoc.tinycrypt`
-builds zcbor and Mbed TLS from `externals/` as well. See
-[overlay-external-deps.conf](overlay-external-deps.conf).
 
 ## Add a test configuration
 

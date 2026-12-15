@@ -275,10 +275,6 @@ int main()
 
 	struct cred_array cred_i_array = { .len = 1, .ptr = &cred_i };
 
-#ifdef TINYCRYPT
-	/* Register RNG function */
-	uECC_set_rng(default_CSPRNG);
-#endif
 
 	TRY(edhoc_responder_run(&c_r, &cred_i_array, &err_msg, &PRK_out, tx, rx,
 				ead_process));

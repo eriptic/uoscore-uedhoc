@@ -50,14 +50,6 @@ modify setting in include/psa/crypto_config.h
 #include <compact_x25519.h>
 #endif
 
-#ifdef TINYCRYPT
-#include <tinycrypt/aes.h>
-#include <tinycrypt/ccm_mode.h>
-#include <tinycrypt/constants.h>
-#include <tinycrypt/hmac.h>
-#include <tinycrypt/ecc_dsa.h>
-#include <tinycrypt/ecc_dh.h>
-#endif
 
 #ifdef MBEDTLS
 #define TRY_EXPECT_PSA(x, expected_result, key_id, err_code)                   \
@@ -74,79 +66,6 @@ modify setting in include/psa/crypto_config.h
 	} while (0)
 #endif
 
-#ifdef TINYCRYPT
-/* Declaration of function from TinyCrypt ecc.c */
-uECC_word_t cond_set(uECC_word_t p_true, uECC_word_t p_false,
-		     unsigned int cond);
-
-/* From uECC project embedded in TinyCrypt - ecc.c
-   BSD-2-Clause license */
-static uECC_word_t uECC_vli_add(uECC_word_t *result, const uECC_word_t *left,
-				const uECC_word_t *right, wordcount_t num_words)
-{
-	uECC_word_t carry = 0U;
-	wordcount_t i;
-	for (i = 0; i < num_words; ++i) {
-		uECC_word_t sum = left[i] + right[i] + carry;
-		uECC_word_t val = (sum < left[i]);
-		carry = cond_set(val, carry, (sum != left[i]));
-		result[i] = sum;
-	}
-	return carry;
-}
-
-/* From uECC project; curve-specific.inc */
-/* Calculates EC square root of bignum (Very Large Integer) based on curve */
-static void mod_sqrt_default(uECC_word_t *a, uECC_Curve curve)
-{
-	bitcount_t i;
-	uECC_word_t p1[NUM_ECC_WORDS] = { 1 };
-	uECC_word_t l_result[NUM_ECC_WORDS] = { 1 };
-	wordcount_t num_words = curve->num_words;
-
-	/* When curve->p == 3 (mod 4), we can compute
-       sqrt(a) = a^((curve->p + 1) / 4) (mod curve->p). */
-	uECC_vli_add(p1, curve->p, p1, num_words); /* p1 = curve_p + 1 */
-	for (i = uECC_vli_numBits(p1, num_words) - 1; i > 1; --i) {
-		uECC_vli_modMult_fast(l_result, l_result, l_result, curve);
-		if (uECC_vli_testBit(p1, i)) {
-			uECC_vli_modMult_fast(l_result, l_result, a, curve);
-		}
-	}
-	uECC_vli_set(a, l_result, num_words);
-}
-
-/**
- * @brief Decompresses an elliptic curve point. 
- * 
- * 
- * @param compressed the compressed key
- * @param public_key the uncopressed key
- * @param curve elliptic curve group point
- */
-/* From uECC project 
-   BSD-2-Clause license */
-static inline void uECC_decompress(const uint8_t *compressed,
-				   uint8_t *public_key, uECC_Curve curve)
-{
-	uECC_word_t point[NUM_ECC_WORDS * 2];
-
-	uECC_word_t *y = point + curve->num_words;
-
-	uECC_vli_bytesToNative(point, compressed, curve->num_bytes);
-
-	curve->x_side(y, point, curve);
-	mod_sqrt_default(y, curve);
-
-	if ((y[0] & 0x01) != (compressed[0] == 0x03)) {
-		uECC_vli_sub(y, curve->p, y, curve->num_words);
-	}
-
-	uECC_vli_nativeToBytes(public_key, curve->num_bytes, point);
-	uECC_vli_nativeToBytes(public_key + curve->num_bytes, curve->num_bytes,
-			       y);
-}
-#endif
 
 #ifdef EDHOC_MOCK_CRYPTO_WRAPPER
 static bool
@@ -223,27 +142,7 @@ enum err WEAK aead(enum aes_operation op, const struct byte_array *in,
 	// if no mocked data has been found - continue with normal aead
 #endif
 
-#if defined(TINYCRYPT)
-	struct tc_ccm_mode_struct c;
-	struct tc_aes_key_sched_struct sched;
-	TRY_EXPECT(tc_aes128_set_encrypt_key(&sched, key->ptr), 1);
-	TRY_EXPECT(tc_ccm_config(&c, &sched, nonce->ptr, nonce->len, tag->len),
-		   1);
-
-	if (op == DECRYPT) {
-		TRY_EXPECT(tc_ccm_decryption_verification(out->ptr, out->len,
-							  aad->ptr, aad->len,
-							  in->ptr, in->len, &c),
-			   1);
-
-	} else {
-		TRY_EXPECT(tc_ccm_generation_encryption(
-				   out->ptr, (out->len + tag->len), aad->ptr,
-				   aad->len, in->ptr, in->len, &c),
-			   1);
-		memcpy(tag->ptr, out->ptr + out->len, tag->len);
-	}
-#elif defined(MBEDTLS)
+#if defined(MBEDTLS)
 	psa_key_id_t key_id = PSA_KEY_ID_NULL;
 
 	TRY_EXPECT_PSA(psa_crypto_init(), PSA_SUCCESS, key_id,
@@ -327,23 +226,7 @@ enum err WEAK sign(enum sign_alg alg, const struct byte_array *sk,
 		return ok;
 #endif
 	} else if (alg == ES256) {
-#if defined(TINYCRYPT)
-
-		uECC_Curve p256 = uECC_secp256r1();
-		struct tc_sha256_state_struct ctx_sha256;
-		uint8_t hash[NUM_ECC_BYTES];
-
-		TRY_EXPECT(tc_sha256_init(&ctx_sha256), 1);
-		TRY_EXPECT(tc_sha256_update(&ctx_sha256, msg->ptr, msg->len),
-			   1);
-		TRY_EXPECT(tc_sha256_final(hash, &ctx_sha256), 1);
-
-		TRY_EXPECT(uECC_sign(sk->ptr, hash, NUM_ECC_BYTES, out, p256),
-			   TC_CRYPTO_SUCCESS);
-
-		return ok;
-
-#elif defined(MBEDTLS)
+#if defined(MBEDTLS)
 		psa_algorithm_t psa_alg;
 		size_t bits;
 		psa_key_id_t key_id = PSA_KEY_ID_NULL;
@@ -437,24 +320,6 @@ enum err WEAK verify(enum sign_alg alg, const struct byte_array *pk,
 		}
 		TRY_EXPECT(psa_destroy_key(key_id), PSA_SUCCESS);
 		return ok;
-#elif defined(TINYCRYPT)
-		uECC_Curve p256 = uECC_secp256r1();
-		struct tc_sha256_state_struct ctx_sha256;
-		uint8_t hash[NUM_ECC_BYTES];
-		TRY_EXPECT(tc_sha256_init(&ctx_sha256), 1);
-		TRY_EXPECT(tc_sha256_update(&ctx_sha256, msg->ptr, msg->len),
-			   1);
-		TRY_EXPECT(tc_sha256_final(hash, &ctx_sha256), 1);
-		uint8_t *pk_ptr = pk->ptr;
-		if ((P_256_PUB_KEY_UNCOMPRESSED_SIZE == pk->len) &&
-		    (0x04 == *pk->ptr)) {
-			pk_ptr++;
-		}
-		TRY_EXPECT(uECC_verify(pk_ptr, hash, NUM_ECC_BYTES, sgn->ptr,
-				       p256),
-			   1);
-		*result = true;
-		return ok;
 #endif
 	}
 	return crypto_operation_not_implemented;
@@ -473,19 +338,6 @@ enum err WEAK hkdf_extract(enum hash_alg alg, const struct byte_array *salt,
 	if (alg != SHA_256) {
 		return crypto_operation_not_implemented;
 	}
-#ifdef TINYCRYPT
-	struct tc_hmac_state_struct h;
-	memset(&h, 0x00, sizeof(h));
-	if (salt->ptr == NULL || salt->len == 0) {
-		uint8_t zero_salt[32] = { 0 };
-		TRY_EXPECT(tc_hmac_set_key(&h, zero_salt, 32), 1);
-	} else {
-		TRY_EXPECT(tc_hmac_set_key(&h, salt->ptr, salt->len), 1);
-	}
-	TRY_EXPECT(tc_hmac_init(&h), 1);
-	TRY_EXPECT(tc_hmac_update(&h, ikm->ptr, ikm->len), 1);
-	TRY_EXPECT(tc_hmac_final(out, TC_SHA256_DIGEST_SIZE, &h), 1);
-#endif
 #ifdef MBEDTLS
 	psa_algorithm_t psa_alg = PSA_ALG_HMAC(PSA_ALG_SHA_256);
 	psa_key_attributes_t attr = PSA_KEY_ATTRIBUTES_INIT;
@@ -533,27 +385,6 @@ enum err WEAK hkdf_expand(enum hash_alg alg, const struct byte_array *prk,
 		return hkdf_failed;
 	}
 
-#ifdef TINYCRYPT
-	uint8_t t[32] = { 0 };
-	struct tc_hmac_state_struct h;
-	for (uint8_t i = 1; i <= iterations; i++) {
-		memset(&h, 0x00, sizeof(h));
-		TRY_EXPECT(tc_hmac_set_key(&h, prk->ptr, prk->len), 1);
-		tc_hmac_init(&h);
-		if (i > 1) {
-			TRY_EXPECT(tc_hmac_update(&h, t, 32), 1);
-		}
-		TRY_EXPECT(tc_hmac_update(&h, info->ptr, info->len), 1);
-		TRY_EXPECT(tc_hmac_update(&h, &i, 1), 1);
-		TRY_EXPECT(tc_hmac_final(t, TC_SHA256_DIGEST_SIZE, &h), 1);
-		if (out->len < i * 32) {
-			memcpy(&out->ptr[(i - 1) * 32], t, out->len % 32);
-		} else {
-			memcpy(&out->ptr[(i - 1) * 32], t, 32);
-		}
-	}
-	secure_zero(t, sizeof(t));
-#endif
 #ifdef MBEDTLS
 	psa_status_t status;
 	psa_key_attributes_t attr = PSA_KEY_ATTRIBUTES_INIT;
@@ -744,21 +575,7 @@ enum err WEAK shared_secret_derive(enum ecdh_alg alg,
 #endif
 	}
 	if (alg == P256) {
-#if defined(TINYCRYPT)
-		uECC_Curve p256 = uECC_secp256r1();
-		uint8_t pk_decompressed[P_256_PUB_KEY_UNCOMPRESSED_SIZE];
-
-		uECC_decompress(pk->ptr, pk_decompressed, p256);
-
-		PRINT_ARRAY("pk_decompressed", pk_decompressed,
-			    2 * P_256_PUB_KEY_X_CORD_SIZE);
-
-		TRY_EXPECT(uECC_shared_secret(pk_decompressed, sk->ptr,
-					      shared_secret, p256),
-			   1);
-
-		return ok;
-#elif defined(MBEDTLS) /* TINYCRYPT / MBEDTLS */
+#if defined(MBEDTLS)
 		psa_key_id_t key_id = PSA_KEY_ID_NULL;
 		psa_algorithm_t psa_alg;
 		size_t bits;
@@ -824,14 +641,7 @@ enum err WEAK ephemeral_dh_key_gen(enum ecdh_alg alg, uint32_t seed,
 	if (alg == X25519) {
 #ifdef COMPACT25519
 		uint8_t extended_seed[32];
-#if defined(TINYCRYPT)
-		struct tc_sha256_state_struct s;
-		TRY_EXPECT(tc_sha256_init(&s), 1);
-		TRY_EXPECT(tc_sha256_update(&s, (uint8_t *)&seed, sizeof(seed)),
-			   1);
-		TRY_EXPECT(tc_sha256_final(extended_seed, &s),
-			   TC_CRYPTO_SUCCESS);
-#elif defined(MBEDTLS) /* TINYCRYPT / MBEDTLS */
+#if defined(MBEDTLS)
 		size_t length;
 		TRY_EXPECT(psa_hash_compute(PSA_ALG_SHA_256, (uint8_t *)&seed,
 					    sizeof(seed), sk->ptr, HASH_SIZE,
@@ -847,19 +657,7 @@ enum err WEAK ephemeral_dh_key_gen(enum ecdh_alg alg, uint32_t seed,
 		sk->len = X25519_KEY_SIZE;
 #endif
 	} else if (alg == P256) {
-#if defined(TINYCRYPT)
-		if (P_256_PUB_KEY_X_CORD_SIZE > pk->len) {
-			return buffer_to_small;
-		}
-		uECC_Curve p256 = uECC_secp256r1();
-		uint8_t pk_decompressed[P_256_PUB_KEY_UNCOMPRESSED_SIZE];
-		TRY_EXPECT(uECC_make_key(pk_decompressed, sk->ptr, p256),
-			   TC_CRYPTO_SUCCESS);
-		TRY(_memcpy_s(pk->ptr, P_256_PUB_KEY_X_CORD_SIZE,
-			      pk_decompressed, P_256_PUB_KEY_X_CORD_SIZE));
-		pk->len = P_256_PUB_KEY_X_CORD_SIZE;
-		return ok;
-#elif defined(MBEDTLS) /* TINYCRYPT / MBEDTLS */
+#if defined(MBEDTLS)
 		psa_key_id_t key_id = PSA_KEY_ID_NULL;
 		psa_key_attributes_t attributes = PSA_KEY_ATTRIBUTES_INIT;
 		psa_algorithm_t psa_alg = PSA_ALG_ECDH;
@@ -919,14 +717,6 @@ enum err WEAK hash(enum hash_alg alg, const struct byte_array *in,
 		   struct byte_array *out)
 {
 	if (alg == SHA_256) {
-#ifdef TINYCRYPT
-		struct tc_sha256_state_struct s;
-		TRY_EXPECT(tc_sha256_init(&s), 1);
-		TRY_EXPECT(tc_sha256_update(&s, in->ptr, in->len), 1);
-		TRY_EXPECT(tc_sha256_final(out->ptr, &s), 1);
-		out->len = HASH_SIZE;
-		return ok;
-#endif
 #ifdef MBEDTLS
 		size_t length;
 		TRY_EXPECT(psa_hash_compute(PSA_ALG_SHA_256, in->ptr, in->len,

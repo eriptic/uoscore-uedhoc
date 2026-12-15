@@ -21,42 +21,23 @@ if(CONFIG_UOSCORE OR CONFIG_UEDHOC)
 
   # Macros used only by the library's .c files.
   set(UOSCORE_UEDHOC_PRIVATE_DEFINITIONS MBEDTLS)
-  if(CONFIG_UOSCORE_UEDHOC_TINYCRYPT)
-    list(APPEND UOSCORE_UEDHOC_PRIVATE_DEFINITIONS TINYCRYPT)
-  endif()
   if(CONFIG_UOSCORE_UEDHOC_COMPACT25519)
     list(APPEND UOSCORE_UEDHOC_PRIVATE_DEFINITIONS COMPACT25519)
   endif()
 
-  if(CONFIG_UOSCORE_UEDHOC_EXTERNAL_DEPS AND NOT UOSCORE_UEDHOC_DEPENDENCY_TARGETS)
-    message(FATAL_ERROR
-      "CONFIG_UOSCORE_UEDHOC_EXTERNAL_DEPS=y: set UOSCORE_UEDHOC_DEPENDENCY_TARGETS "
-      "to the dependency targets before find_package(Zephyr)")
-  endif()
-
   # Creates one Zephyr library with the settings shared by all three.
-  # The dependency targets are created by the application after this file
-  # runs, so they cannot be checked here. LINK_LIBRARIES_ONLY_TARGETS makes
-  # CMake check them at generate time: a misspelled name stops the configure
-  # step with a clear error instead of a late "cannot find -l<name>" from the
-  # linker.
   macro(uoscore_uedhoc_zephyr_library name)
     zephyr_library_named(${name})
     zephyr_library_sources(${ARGN})
     zephyr_library_compile_definitions(${UOSCORE_UEDHOC_PRIVATE_DEFINITIONS})
-    if(CONFIG_UOSCORE_UEDHOC_EXTERNAL_DEPS)
-      zephyr_library_link_libraries(${UOSCORE_UEDHOC_DEPENDENCY_TARGETS})
-      set_target_properties(${name} PROPERTIES LINK_LIBRARIES_ONLY_TARGETS ON)
-    else()
-      zephyr_library_link_libraries_ifdef(CONFIG_MBEDTLS_BUILTIN mbedtls_iface)
-      zephyr_library_link_libraries_ifdef(CONFIG_UOSCORE_UEDHOC_COMPACT25519
-        uoscore_uedhoc_compact25519)
-    endif()
+    zephyr_library_link_libraries_ifdef(CONFIG_MBEDTLS_BUILTIN mbedtls_iface)
+    zephyr_library_link_libraries_ifdef(CONFIG_UOSCORE_UEDHOC_COMPACT25519
+      uoscore_uedhoc_compact25519)
   endmacro()
 
 # compact25519 from externals/ (not a Zephyr module)
 
-  if(CONFIG_UOSCORE_UEDHOC_COMPACT25519 AND NOT CONFIG_UOSCORE_UEDHOC_EXTERNAL_DEPS)
+  if(CONFIG_UOSCORE_UEDHOC_COMPACT25519)
     include(${CMAKE_CURRENT_LIST_DIR}/../cmake/uoscore_uedhoc_vendored_deps.cmake)
     if(NOT EXISTS ${UOSCORE_UEDHOC_EXTERNALS_DIR}/compact25519/src/compact_x25519.c)
       message(FATAL_ERROR

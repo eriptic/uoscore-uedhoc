@@ -47,8 +47,11 @@ version tags.
   options, e.g. `-DCONFIG_UOSCORE_UEDHOC_VLA=y -DCONFIG_UEDHOC_MESSAGE_4=y`.
   The test configurations are Twister scenarios in `test/tests.yaml`; run them
   with `west twister -T test --integration`.
-- **TinyCrypt** is an add-on to Mbed TLS (`UOSCORE_UEDHOC_TINYCRYPT`), not an
-  alternative: the library needs Mbed TLS/PSA in every configuration.
+- **TinyCrypt is no longer supported.** It was deprecated, is unmaintained and
+  is no longer part of Zephyr, and the library needed Mbed TLS (PSA Crypto)
+  with it anyway. Remove the `TINYCRYPT` define and any call to
+  `uECC_set_rng()`; the library uses Mbed TLS for all operations it did with
+  TinyCrypt.
 - **Responder C_I output:** for an int C_I, `edhoc_responder_run_extended()`
   now returns its CBOR encoding (e.g. `0x2d` for -14, as in RFC 9528
   Appendix A.1) instead of the truncated raw value. Check code that derives
@@ -112,7 +115,7 @@ version tags.
   named configuration options and `CMakePresets.json` with the presets
   `default` and `ci`.
 - Twister test scenarios in `test/tests.yaml`. CI runs them with
-  `west twister -T test --integration`: nine scenarios on `native_sim` and
+  `west twister -T test --integration`: eight scenarios on `native_sim` and
   `native_sim/native/64` (`uoscore_uedhoc.debug` is built only).
 - `test/overlay-debug.conf`: turns on the debug output of the library and the
   tests for development, e.g.
@@ -123,9 +126,9 @@ version tags.
 - `cmake/uoscore_uedhoc_sources.cmake`: the single list of library sources,
   used by the CMake and Zephyr builds; `cmake/check_source_list.cmake` checks it
   in CI.
-- Zephyr Kconfig options `UOSCORE_UEDHOC_EXTERNAL_DEPS`, `UOSCORE_UEDHOC_VLA`,
-  `UEDHOC_MESSAGE_4`, `UOSCORE_UEDHOC_TINYCRYPT`, `UOSCORE_UEDHOC_COMPACT25519`,
-  `UOSCORE_UEDHOC_UNIT_TEST` and `UOSCORE_NVM_CUSTOM`.
+- Zephyr Kconfig options `UOSCORE_UEDHOC_VLA`, `UEDHOC_MESSAGE_4`,
+  `UOSCORE_UEDHOC_COMPACT25519`, `UOSCORE_UEDHOC_UNIT_TEST` and
+  `UOSCORE_NVM_CUSTOM`.
 - Zephyr samples `samples/zephyr_edhoc_oscore` (`initiator_client`,
   `responder_server`): EDHOC followed by an OSCORE request and response. On
   `native_sim` they talk over the host's loopback interface (native sim
@@ -142,7 +145,7 @@ version tags.
   library used the `makefile_config.mk` buffer sizes and the test application
   the header defaults, and Mbed TLS was configured differently for the two).
 - The Linux samples are standalone CMake projects. They no longer rename files
-  in the `compact25519` and `tinycrypt` submodules.
+  in the `compact25519` submodule.
 - Dev container: Ninja 1.13.2 from PyPI replaces Ubuntu's 1.11.1, so parallel
   Twister builds share the CPUs through Twister's job server. junit2html
   (pinned) and the Live Preview extension are installed to view Twister's
@@ -155,13 +158,11 @@ version tags.
   `platform_allow` of `test/tests.yaml`; CI still runs on `native_sim` only.
 - The Zephyr tests use Zephyr's zcbor and Mbed TLS 4 / TF-PSA-Crypto modules
   instead of `externals/`; only compact25519 is still built from
-  `externals/compact25519`, now by the Zephyr module itself.
-  `uoscore_uedhoc.tinycrypt` keeps building everything from `externals/`
-  (`test/overlay-external-deps.conf`). The dev container fetches the
+  `externals/compact25519`, now by the Zephyr module itself. The dev container
+  fetches the
   `mbedtls`, `tf-psa-crypto`, `zcbor`, `trusted-firmware-m` and `tf-m-tests`
   modules.
-- Zephyr Kconfig: `UOSCORE_UEDHOC_COMPACT25519` no longer requires
-  `UOSCORE_UEDHOC_EXTERNAL_DEPS`. With Zephyr's Mbed TLS, `UEDHOC` enables
+- Zephyr Kconfig: with Zephyr's Mbed TLS, `UEDHOC` enables
   X.509 certificate parsing (`MBEDTLS_X509_CRT_PARSE_C`, `MBEDTLS_MD_C`),
   which `src/edhoc/cert.c` needs.
 - Documentation: the README is shorter and has a table of contents. API
@@ -178,6 +179,10 @@ version tags.
   scenarios now.
 - `Doxyfile` (not used by any build or CI job) and `test_vectors/old/` (EDHOC
   draft v11 and v14 test vectors).
+- TinyCrypt support: the `TINYCRYPT` code in `src/common/crypto_wrapper.c`,
+  the `externals/tinycrypt` submodule and the `uoscore_uedhoc.tinycrypt` test
+  scenario, with the files only it used (`test/overlay-external-deps.conf`,
+  `test/entropy.c`, `test/mbedtls_config_uoscore_uedhoc.h`).
 - The Zephyr samples `samples/zephyr_edhoc`, which used IPv6 over BLE and no
   longer built with current Zephyr, and `scripts/ble_connect.sh`. See
   `samples/zephyr_edhoc_oscore`.

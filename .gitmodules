@@ -2,10 +2,6 @@
 	path = externals/cantcoap
 	url = https://github.com/staropram/cantcoap.git
 	ignore = dirty
-[submodule "externals/tinycrypt"]
-	path = externals/tinycrypt
-	url = https://github.com/intel/tinycrypt.git
-	ignore = dirty
 [submodule "externals/compact25519"]
 	path = externals/compact25519
 	url = https://github.com/DavyLandman/compact25519.git

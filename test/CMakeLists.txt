@@ -14,17 +14,6 @@ cmake_minimum_required(VERSION 3.28)
 # Use this repository's module, even if the west manifest also contains one.
 list(APPEND ZEPHYR_EXTRA_MODULES ${CMAKE_CURRENT_LIST_DIR}/..)
 
-# By default the library uses Zephyr's zcbor and Mbed TLS modules; the module
-# builds compact25519 from externals/. With
-# CONFIG_UOSCORE_UEDHOC_EXTERNAL_DEPS=y (overlay-external-deps.conf) the
-# library links these targets instead, created below from externals/.
-set(UOSCORE_UEDHOC_DEPENDENCY_TARGETS
-  uoscore_uedhoc_vendored_mbedtls
-  uoscore_uedhoc_vendored_zcbor
-  uoscore_uedhoc_vendored_compact25519
-  uoscore_uedhoc_vendored_tinycrypt
-)
-
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(auto_test)
 
@@ -57,18 +46,6 @@ target_include_directories(app PRIVATE
   ${CMAKE_CURRENT_LIST_DIR}
   ${CMAKE_CURRENT_LIST_DIR}/../test_vectors
 )
-
-if(CONFIG_UOSCORE_UEDHOC_EXTERNAL_DEPS)
-  include(${CMAKE_CURRENT_LIST_DIR}/../cmake/uoscore_uedhoc_vendored_deps.cmake)
-  uoscore_uedhoc_add_zephyr_vendored_deps(
-    MBEDTLS_CONFIG_FILE ${CMAKE_CURRENT_LIST_DIR}/mbedtls_config_uoscore_uedhoc.h
-  )
-  # entropy.c provides the entropy source of the vendored Mbed TLS. It
-  # includes the internal Mbed TLS header entropy_poll.h.
-  target_sources(app PRIVATE entropy.c)
-  target_include_directories(app PRIVATE ${UOSCORE_UEDHOC_EXTERNALS_DIR}/mbedtls/library)
-  target_link_libraries(app PRIVATE uoscore_uedhoc_vendored_mbedtls)
-endif()
 
 # The test code's own debug prints follow the library's debug options, which
 # are off by default. Enable both with overlay-debug.conf.

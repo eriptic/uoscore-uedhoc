@@ -266,10 +266,6 @@ int main()
 
 #endif
 
-#ifdef TINYCRYPT
-	/* Register RNG function */
-	uECC_set_rng(default_CSPRNG);
-#endif
 
 	TRY_EXPECT(start_coap_client(&sockfd), 0);
 	TRY(edhoc_initiator_run(&c_i, &cred_r_array, &err_msg, &PRK_out, tx, rx,
