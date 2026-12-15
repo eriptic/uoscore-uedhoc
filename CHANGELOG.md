@@ -133,6 +133,10 @@ version tags.
   checked ([#108]).
 - EDHOC: the responder receives an EAD_3 longer than the EAD_1 it received
   ([#108]).
+- EDHOC: `edhoc/buffer_sizes.h` defines `MAX()` only if it is not defined
+  yet. Including it after a platform header that defines `MAX()`, e.g.
+  Zephyr's `sys/util.h`, caused a macro redefinition warning. This causes
+  an error with `-Werror`.
 
 ## [3.2.0] - 2026-10-21
 

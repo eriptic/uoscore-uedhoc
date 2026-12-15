@@ -39,7 +39,9 @@
 #define SUITES_I_SIZE 6
 #endif
 
+#ifndef MAX
 #define MAX(a, b) (((a) > (b)) ? (a) : (b))
+#endif
 
 #define BSTR_ENCODING_OVERHEAD(x)                                              \
 	(((x) <= 5) ? 1 : ((x) <= UINT8_MAX) ? 2 : ((x) <= UINT16_MAX) ? 3 : 5)
