@@ -1,0 +1,41 @@
+name: Zephyr workspace
+description: >
+  Restores the Zephyr workspace that the zephyr-workspace job of ci.yml cached
+  and sets ZEPHYR_BASE, VIRTUAL_ENV and PATH for the following steps. Runs in
+  the CI container as root.
+
+inputs:
+  cache-key:
+    description: Cache key from the config job of ci.yml
+    required: true
+  packages:
+    description: Additional Debian packages, e.g. "gdb lcov"
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    # zstd: actions/cache compresses with it when it is installed; the job that
+    # saved the cache had it too, otherwise the cache would not match.
+    - name: Install packages
+      shell: bash
+      run: |
+        apt-get update -qq
+        apt-get install -y -qq --no-install-recommends zstd ${{ inputs.packages }}
+
+    - name: Restore the Zephyr workspace
+      uses: actions/cache/restore@v4
+      with:
+        path: /zephyrproject
+        key: ${{ inputs.cache-key }}
+        fail-on-cache-miss: true
+
+    - name: Set the Zephyr environment
+      shell: bash
+      run: |
+        echo "VIRTUAL_ENV=/zephyrproject/.venv" >> "$GITHUB_ENV"
+        echo "ZEPHYR_BASE=/zephyrproject/zephyr" >> "$GITHUB_ENV"
+        echo "/zephyrproject/.venv/bin" >> "$GITHUB_PATH"
+        # The checkout belongs to the runner's user, the container runs as root
+        git config --global --add safe.directory '*'

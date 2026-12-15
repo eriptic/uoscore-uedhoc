@@ -146,6 +146,14 @@ version tags.
   the header defaults, and Mbed TLS was configured differently for the two).
 - The Linux samples are standalone CMake projects. They no longer rename files
   in the `compact25519` submodule.
+- CI no longer builds the dev container. Its jobs run in parallel in the
+  dev container's base image,
+  `ghcr.io/embeddedcontainers/zephyr:posix-1.0.1SDK` (Debian with the Zephyr
+  SDK and the host tools for `native_sim`), and share one Zephyr workspace,
+  cached per Zephyr commit. A run takes a few minutes instead of about 23.
+- Dev container: built on the same `posix` image instead of Ubuntu 24.04. The
+  SDK comes from the base image; the ARM toolchain is added to it. Rebuild the
+  container to get this.
 - Dev container: Ninja 1.13.2 from PyPI replaces Ubuntu's 1.11.1, so parallel
   Twister builds share the CPUs through Twister's job server. junit2html
   (pinned) and the Live Preview extension are installed to view Twister's
@@ -179,6 +187,11 @@ version tags.
   scenarios now.
 - `Doxyfile` (not used by any build or CI job) and `test_vectors/old/` (EDHOC
   draft v11 and v14 test vectors).
+- The ROM report (`test/ci_scripts/flash_report_gen.sh`) in CI. CI builds only
+  for `native_sim`. Run `west build -t rom_report` in the dev container
+  instead.
+- `.devcontainer/scripts/install_zephyr_sdk.sh`; the SDK comes from the base
+  image.
 - TinyCrypt support: the `TINYCRYPT` code in `src/common/crypto_wrapper.c`,
   the `externals/tinycrypt` submodule and the `uoscore_uedhoc.tinycrypt` test
   scenario, with the files only it used (`test/overlay-external-deps.conf`,

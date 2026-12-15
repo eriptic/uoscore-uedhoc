@@ -13,9 +13,14 @@
 ## Development environment
 
 Use the dev container: open the repository in VS Code and select
-**Reopen in Container**. It has Zephyr, the Zephyr SDK and the debug tools.
-CI uses the same container. See
-[.devcontainer/README.md](.devcontainer/README.md).
+**Reopen in Container**. It has Zephyr, the Zephyr SDK, the ARM toolchain and
+the debug tools. See [.devcontainer/README.md](.devcontainer/README.md).
+
+CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs in the base
+image of the dev container and builds only for `native_sim`. Its jobs run in
+parallel: library and Linux samples, Twister tests, Zephyr samples, stack
+report and test coverage. CI uses the newest commit of Zephyr's `main` branch,
+also every Monday, so a change in Zephyr that breaks the build shows up.
 
 ## Build and test
 

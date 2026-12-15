@@ -1,8 +1,14 @@
 # Zephyr Dev Container
 
-A VS Code development container with Zephyr, the Zephyr SDK and debug probe
-tools preinstalled. It is used for local development and by the GitHub CI
-workflow, so both use the same toolchain.
+A VS Code development container with Zephyr, the Zephyr SDK, the ARM toolchain
+and debug probe tools preinstalled.
+
+It is built on
+[ghcr.io/embeddedcontainers/zephyr](https://github.com/embeddedcontainers/zephyr)
+(`posix` image: Debian with the Zephyr SDK and the host tools for
+`native_sim`). The GitHub CI workflow runs in that base image, so CI and the
+dev container use the same SDK and host compiler. CI builds only for
+`native_sim` and does not use this container.
 
 ## Requirements
 
@@ -18,8 +24,8 @@ workflow, so both use the same toolchain.
 1. Clone the repository and open the folder in VS Code.
 2. Click **Reopen in Container** in the notification (or run
    **Dev Containers: Reopen in Container** from the Command Palette, `F1`).
-3. The first build takes a while because it downloads Zephyr, the SDK and the
-   debug tools; later starts are fast. Git submodules in `externals/` are
+3. The first build takes a while because it downloads Zephyr, the ARM
+   toolchain and the debug tools; later starts are fast. Git submodules in `externals/` are
    initialized automatically after the container is created.
 
 The container user `ubuntu` is created with your host UID:GID (recorded in
@@ -35,8 +41,11 @@ west twister -T test --integration
 
 See [test/README.md](../test/README.md) for other boards, single
 configurations and debug output. The CI scripts in `test/ci_scripts/`
-(standalone library check, Linux samples, ROM and stack reports) can be run the
-same way from inside the container.
+(standalone library check, Linux and Zephyr samples, stack report) can be run
+the same way from inside the container.
+
+The ROM report is no longer part of CI. To get the flash usage of a build, run
+`west build -d <build dir> -t rom_report` in the container.
 
 ## Building for a board, flashing and debugging
 
@@ -85,10 +94,15 @@ samples and the Infineon KIT_PSE84_AI are fetched. To build for other boards, ad
 To upgrade a tool, change the version in the file listed below and rebuild the
 container.
 
+The SDK comes from the base image. When Zephyr's `SDK_VERSION` changes, update
+the image tag and digest in the `FROM` line of the [Dockerfile](Dockerfile);
+CI reads the image from there. Setting up the Zephyr workspace prints a
+warning when the SDK and Zephyr don't match.
+
 | Tool             | Version                     | Pinned in                                        |
 | ---------------- | --------------------------- | ------------------------------------------------ |
 | Zephyr           | `main` (development branch) | `west.yml` (`revision`)                          |
-| Zephyr SDK       | derived                     | follows the pinned Zephyr (`zephyr/SDK_VERSION`) |
+| Zephyr SDK       | 1.0.1                       | `Dockerfile` (base image tag and digest)         |
 | west             | 1.5.0                       | `scripts/install_zephyr.sh`                      |
 | Ninja            | 1.13.2                      | `scripts/install_zephyr.sh`                      |
 | junit2html       | 31.1.4                      | `scripts/install_zephyr.sh`                      |

@@ -148,7 +148,7 @@ See [test/README.md](test/README.md) for details. Coverage reports:
 | [cddl_models/](cddl_models) | CDDL models of the CBOR structures. |
 | [scripts/](scripts) | Code generation and helper scripts. |
 | [externals/](externals) | Third-party libraries (git submodules). |
-| [.devcontainer/](.devcontainer) | Dev container used locally and in CI. |
+| [.devcontainer/](.devcontainer) | Dev container; CI runs in its base image. |
 
 ## Documentation
 

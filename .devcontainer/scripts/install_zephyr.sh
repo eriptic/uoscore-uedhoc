@@ -1,8 +1,18 @@
 #!/bin/bash
 set -euo pipefail
 
-# Environment variables
+# Sets up the Zephyr workspace: a Python venv with west, Zephyr and the modules
+# listed in west.yml, and Zephyr's Python packages. Used by the dev container
+# (Dockerfile) and by CI (.github/workflows/ci.yml).
+#
+# Environment variables:
+#   ZEPHYR_DIR       workspace directory (default /home/ubuntu/zephyrproject)
+#   WEST_MANIFEST    west.yml to use (default /scripts/west.yml)
+#   WEST_MODULES     Zephyr modules to fetch instead of the name-allowlist in
+#                    west.yml, e.g. "mbedtls zcbor" (optional)
 ZEPHYR_DIR="${ZEPHYR_DIR:-/home/ubuntu/zephyrproject}"
+WEST_MANIFEST="${WEST_MANIFEST:-/scripts/west.yml}"
+WEST_MODULES="${WEST_MODULES:-}"
 VIRTUAL_ENV="${ZEPHYR_DIR}/.venv"
 BASHRC_FILE="${HOME}/.bashrc"
 
@@ -34,9 +44,27 @@ echo "Installing West and initializing Zephyr project..."
 pip install "west==${WEST_VERSION}" "jsonschema==${JSONSCHEMA_VERSION}" "ninja==${NINJA_VERSION}" \
 	"junit2html==${JUNIT2HTML_VERSION}"
 mkdir -p "${ZEPHYR_DIR}/manifest-repo"
-cp /scripts/west.yml "${ZEPHYR_DIR}/manifest-repo/west.yml"
+cp "${WEST_MANIFEST}" "${ZEPHYR_DIR}/manifest-repo/west.yml"
+if [ -n "${WEST_MODULES}" ]; then
+	# PyYAML comes with west
+	python3 - "${ZEPHYR_DIR}/manifest-repo/west.yml" "${WEST_MODULES}" <<'PY'
+import sys
+import yaml
+
+path, modules = sys.argv[1:]
+with open(path) as f:
+    manifest = yaml.safe_load(f)
+zephyr = next(p for p in manifest["manifest"]["projects"] if p["name"] == "zephyr")
+zephyr["import"]["name-allowlist"] = modules.split()
+with open(path, "w") as f:
+    yaml.safe_dump(manifest, f, sort_keys=False)
+PY
+fi
 cd "${ZEPHYR_DIR}"
-west init -l manifest-repo
+# An existing workspace (e.g. restored from the CI cache) is only updated
+if [ ! -d .west ]; then
+	west init -l manifest-repo
+fi
 # Retry west update to tolerate transient network drops during large clones
 for attempt in 1 2 3 4 5; do
 	if west -v update --fetch-opt="--progress"; then
@@ -50,6 +78,16 @@ for attempt in 1 2 3 4 5; do
 	sleep 5
 done
 west zephyr-export
+
+# The SDK comes from the base image. Zephyr's build checks that it is
+# compatible; this only makes a mismatch easy to spot.
+SDK_NEEDED="$(cat "${ZEPHYR_DIR}/zephyr/SDK_VERSION")"
+if [ -n "${ZEPHYR_SDK_INSTALL_DIR:-}" ] &&
+	[ "$(basename "${ZEPHYR_SDK_INSTALL_DIR}")" != "zephyr-sdk-${SDK_NEEDED}" ]; then
+	echo "WARNING: Zephyr asks for SDK ${SDK_NEEDED}, the image has" \
+		"${ZEPHYR_SDK_INSTALL_DIR}. Update the image tag and digest" \
+		"(.devcontainer/Dockerfile, .github/workflows/ci.yml)." >&2
+fi
 
 # Install Python dependencies for Zephyr
 echo "Installing Zephyr Python dependencies..."

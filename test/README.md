@@ -108,7 +108,7 @@ the function at that address:
 arm-zephyr-eabi-addr2line -f -e twister-out/<board>/.../uoscore_uedhoc.default/test/zephyr/zephyr.elf <pc>
 ```
 
-`arm-zephyr-eabi-addr2line` is in `/usr/local/zephyr-sdk-*/gnu/arm-zephyr-eabi/bin/`.
+`arm-zephyr-eabi-addr2line` is in `$ZEPHYR_SDK_INSTALL_DIR/gnu/arm-zephyr-eabi/bin/`.
 
 ## Debug output
 

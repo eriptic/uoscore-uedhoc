@@ -1,7 +1,8 @@
 # West manifest for the uoscore-uedhoc dev container.
-# Imports only the Zephyr modules needed to build the tests, the ROM report
-# (nrf9160dk), the Zephyr samples (nrf52840dk) and the Infineon KIT_PSE84_AI
-# to reduce container build time and size.
+# Imports only the Zephyr modules needed to build the tests, the Nordic boards
+# (nrf52840dk, nrf9160dk) and the Infineon KIT_PSE84_AI, to reduce container
+# build time and size. CI fetches only the modules for native_sim, see
+# WEST_MODULES in ../.github/workflows/ci.yml.
 #
 # To add support for new hardware, add the required HAL to name-allowlist
 # below and rebuild the dev container.

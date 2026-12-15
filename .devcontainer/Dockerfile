@@ -1,44 +1,37 @@
-# Use Ubuntu base image, pinned by digest for reproducible builds.
-# To update: re-resolve the current ubuntu:24.04 digest and replace below.
-FROM ubuntu:24.04@sha256:534baea6a22c03a63003dbc8dbe78fe34bc0d7e595d9a9dc9834884ff530eb55
+# Dev container for uoscore-uedhoc, see README.md.
+#
+# Base image: Debian with the Zephyr SDK and the host tools for native_sim,
+# from https://github.com/embeddedcontainers/zephyr. CI uses the same image
+# (.github/workflows/ci.yml). It is pinned by digest; when Zephyr's
+# SDK_VERSION changes, update the tag and the digest here and in ci.yml.
+FROM ghcr.io/embeddedcontainers/zephyr:posix-1.0.1SDK@sha256:1b9b6338cb11b07fd8458027fa6da0d265a973d6397053a98b36e8bd46674045
 
-# Environment setup
 ENV DEBIAN_FRONTEND=noninteractive
 
-# Configure user. host_ids (host UID:GID) is written by initializeCommand in
-# devcontainer.json; the wildcard keeps the build working without it.
+# User with the host's UID:GID (see devcontainer.json, initializeCommand)
 COPY scripts/configure_user.sh host_ids* /scripts/
 RUN chmod +x /scripts/configure_user.sh && \
     /scripts/configure_user.sh
 
-# Switch to non-root user
-USER ubuntu
-WORKDIR /home/ubuntu
-# Single source of truth for the Zephyr workspace location; scripts inherit this.
-ENV ZEPHYR_DIR=/home/ubuntu/zephyrproject
-
-# Install base tools and dependencies
 COPY scripts/install_basic_tools.sh /scripts/install_basic_tools.sh
 RUN /scripts/install_basic_tools.sh
 
-# Copy and run Zephyr setup (uses custom manifest to limit cloned repos)
+# ARM toolchain for the board builds, added to the SDK of the base image
+RUN "${ZEPHYR_SDK_INSTALL_DIR}/setup.sh" -t arm-zephyr-eabi -c
+
+USER ubuntu
+WORKDIR /home/ubuntu
+ENV ZEPHYR_DIR=/home/ubuntu/zephyrproject
+
 COPY west.yml /scripts/west.yml
 COPY scripts/install_zephyr.sh /scripts/install_zephyr.sh
 RUN /scripts/install_zephyr.sh
 
-# Install Zephyr SDK (direct download to avoid GitHub API rate limits)
-COPY scripts/install_zephyr_sdk.sh /scripts/install_zephyr_sdk.sh
-RUN /scripts/install_zephyr_sdk.sh
-
-# Install debug probe tools (J-Link, pyOCD, Infineon OpenOCD, probe-rs)
 COPY scripts/install_debuggers.sh /scripts/install_debuggers.sh
 RUN /scripts/install_debuggers.sh
 
-# Make west, the Zephyr environment and the debug probe tools available in non-interactive
-# shells too (e.g. CI steps run via `devcontainer exec`).
 ENV VIRTUAL_ENV=${ZEPHYR_DIR}/.venv
 ENV ZEPHYR_BASE=${ZEPHYR_DIR}/zephyr
 ENV PATH="${VIRTUAL_ENV}/bin:/opt/SEGGER/JLink:/opt/infineon/openocd/bin:/opt/probe-rs:${PATH}"
 
-# Default shell command
 CMD ["/bin/bash"]
