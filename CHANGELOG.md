@@ -22,8 +22,8 @@ version tags.
   (`cmake --preset default && cmake --build --preset default`, or
   `add_subdirectory()` and link `uoscore-uedhoc::uoscore-uedhoc`). The former
   `makefile_config.mk` settings are named options; the preset
-  `legacy-makefile-config` reproduces their old values. See "How to Build and
-  Link" and "Additional configuration options" in the README.
+  `legacy-makefile-config` reproduces their old values. See "Build" and "Use
+  in a project" in the README, and `docs/configuration.md`.
 - **CMake 3.28** or newer is required, the same minimum as Zephyr.
 - **C standard:** the standalone CMake build compiles the library as ISO C17
   without GNU extensions (`-std=c17`), the same as Zephyr. Applications that
@@ -98,7 +98,7 @@ version tags.
   (`master_secret_id` in `struct oscore_init_params`, Mbed TLS only). The
   Sender and Recipient Keys are then derived into volatile PSA keys, so no
   key bytes are held in RAM. New `oscore_context_deinit()` releases them.
-  See the README for the PSA configuration it needs ([#98]).
+  See `docs/usage.md` for the PSA configuration it needs ([#98]).
 - OSCORE: `MAX_KID_CONTEXT_LEN` (default 8) can be set at build time, e.g. to
   16 for the ID Context of RFC 8613 Appendix B.2
   (`UOSCORE_UEDHOC_MAX_KID_CONTEXT_LEN` in CMake). `MAX_INFO_LEN` follows it.
@@ -153,12 +153,21 @@ version tags.
   `UOSCORE_UEDHOC_EXTERNAL_DEPS`. With Zephyr's Mbed TLS, `UEDHOC` enables
   X.509 certificate parsing (`MBEDTLS_X509_CRT_PARSE_C`, `MBEDTLS_MD_C`),
   which `src/edhoc/cert.c` needs.
+- Documentation: the README is shorter and has a table of contents. API
+  usage is in `docs/usage.md`, the configuration options in
+  `docs/configuration.md`, the changelog and release rules in
+  `CONTRIBUTING.md`. `benchmarks.md` moved to `docs/`. The OSCORE usage
+  picture is replaced by Mermaid sequence diagrams for OSCORE and EDHOC.
+  `README.MD`, `COPYRIGHT.MD` and the test and sample READMEs are renamed to
+  `.md`.
 
 ### Removed
 
 - `Makefile`, `makefile_config.mk` and the Linux sample Makefiles.
 - `test/ci_scripts/test_build_options.sh`; its configurations are Twister
   scenarios now.
+- `Doxyfile` (not used by any build or CI job) and `test_vectors/old/` (EDHOC
+  draft v11 and v14 test vectors).
 
 ### Fixed
 - EDHOC: a static DH public key given as an uncompressed P-256 point (65

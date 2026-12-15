@@ -1,65 +1,71 @@
-# uOSCORE / uEDHOC -- A Lightweight IoT Security Protocol Stack
+# uOSCORE / uEDHOC
 
 ![GitHub CI](https://github.com/eriptic/uoscore-uedhoc/actions/workflows/ci.yml/badge.svg)
 
-uOSCORE / uEDHOC is a lightweight C implementation of the IETF protocols [OSCORE (RFC8613)](https://www.rfc-editor.org/rfc/rfc8613.html) and [EDHOC (RFC9528)](https://www.rfc-editor.org/rfc/rfc9528.html), specifically designed for microcontrollers. This implementation is independent of the operating system, cryptographic engine, and, in the case of uEDHOC, the transport protocol. Notably, uOSCORE / uEDHOC operates using only stack memory, avoiding heap allocation.
+A C implementation of [OSCORE (RFC 8613)](https://www.rfc-editor.org/rfc/rfc8613.html)
+and [EDHOC (RFC 9528)](https://www.rfc-editor.org/rfc/rfc9528.html) for
+microcontrollers. It uses only stack memory, no heap. It does not depend on an
+operating system, a specific crypto library or, for EDHOC, a transport
+protocol.
 
-The OSCORE and EDHOC protocols were developed by the IETF to provide a lightweight alternative to (D)TLS for IoT deployments. Unlike (D)TLS, OSCORE and EDHOC function at the application layer, which is typically [CoAP](https://www.rfc-editor.org/rfc/rfc7252.html) rather than at the transport layer. This allows for end-to-end authenticated and encrypted communication through CoAP proxies—a capability that transport layer security protocols like (D)TLS cannot achieve.
+## Contents
 
-For detailed background information and performance evaluations in terms of speed, RAM, and flash memory requirements, refer to our paper, [The Cost of OSCORE and EDHOC for Constrained Devices](https://arxiv.org/pdf/2103.13832.pdf) and the [Benchmarks](benchmarks.md).
+- [Features](#features)
+- [Build](#build)
+- [Use in a project](#use-in-a-project)
+- [API](#api)
+- [Configuration](#configuration)
+- [Samples](#samples)
+- [Tests](#tests)
+- [Repository layout](#repository-layout)
+- [Documentation](#documentation)
+- [Contributing](#contributing)
+- [Security](#security)
+- [Support](#support)
+- [License](#license)
 
-## Enterprise Support
-[Eriptic Technologies](https://eriptic.com/) has co-developed uOSCORE / uEDHOC and provides enterprise support services centered around it. Our offerings encompass:
-* Integration of uOSCORE / uEDHOC to designated customer platforms. 
-* Tailored threat analysis for unique customer use cases.
-* Designing security architecture for embedded systems.
-* Developing custom embedded security solutions.
+## Features
 
-For more information visit our website [eriptic.com](https://eriptic.com/) or send us an email uoscore-uedhoc@eriptic.com 
+- OSCORE with AES-CCM-16-64-128 and SHA-256.
+- EDHOC with methods 0 to 3, the cipher suites below and optional message_4.
+- Stack memory only.
+- Crypto: Mbed TLS (PSA Crypto). compact25519 and TinyCrypt can be added for
+  some operations. Other libraries or hardware accelerators can be added, see
+  [Crypto engines](docs/configuration.md#crypto-engines).
+- Builds with CMake 3.28 or newer, and as a Zephyr module.
 
-## How to Build and Link
+| EDHOC suite | Algorithms |
+|---|---|
+| 0 | AES-CCM-16-64-128, SHA-256, 8, X25519, EdDSA, AES-CCM-16-64-128, SHA-256 |
+| 1 | AES-CCM-16-128-128, SHA-256, 16, X25519, EdDSA, AES-CCM-16-64-128, SHA-256 |
+| 2 | AES-CCM-16-64-128, SHA-256, 8, P-256, ES256, AES-CCM-16-64-128, SHA-256 |
+| 3 | AES-CCM-16-128-128, SHA-256, 16, P-256, ES256, AES-CCM-16-64-128, SHA-256 |
 
-The library is built with CMake 3.28 or newer (the same minimum as Zephyr). The
-source files are listed once, in
-[cmake/uoscore_uedhoc_sources.cmake](cmake/uoscore_uedhoc_sources.cmake), and
-used by every build below.
-
-**Standalone** (for example to get `libuoscore-uedhoc.a`):
+## Build
 
 ```bash
-cmake --workflow --preset default # configure + build -> build/default/libuoscore-uedhoc.a
-# or step by step:
-cmake --preset default            # or: cmake -S . -B build/default -G Ninja
-cmake --build --preset default
+git clone --recurse-submodules https://github.com/eriptic/uoscore-uedhoc.git
+cd uoscore-uedhoc
+cmake --workflow --preset default
 ```
 
-`cmake --list-presets` lists the three presets: `default`,
-`legacy-makefile-config` (an example of setting options) and `ci` (the CI
-check: warnings as errors, API headers self-contained). The library's test
-configurations are Zephyr test scenarios in [test/tests.yaml](test/tests.yaml),
-run with Twister (see [test/README.md](test/README.md)).
+The result is `build/default/libuoscore-uedhoc.a`. `cmake --list-presets`
+lists the other presets.
 
-The archive contains only uoscore-uedhoc. A standalone build also builds its
-dependencies from `externals/` as separate libraries (`build/default/externals/`).
-If you link the archive by hand, also link Mbed TLS (`libmbedx509.a`,
-`libmbedcrypto.a`), zcbor and, by default, compact25519.
+## Use in a project
 
-**From another CMake project** (recommended): add the repository and link the
-target. CMake then passes the library's include paths, its public compile
-definitions and its dependencies to your target:
+**CMake:** add the repository and link the target. CMake passes the include
+path, the compile definitions and the dependencies to your target.
 
 ```cmake
 add_subdirectory(path/to/uoscore-uedhoc uoscore-uedhoc)
 target_link_libraries(my_app PRIVATE uoscore-uedhoc::uoscore-uedhoc)
 ```
 
-The library links the dependencies by target name (`MbedTLS::mbedx509`,
-`MbedTLS::mbedcrypto`, `zcbor`, `compact25519`, `tinycrypt`). Define them before
-`add_subdirectory()`, let it find an installed Mbed TLS with `find_package`, or
-set `UOSCORE_UEDHOC_VENDORED_DEPS=ON` to build them from `externals/`. The
-Linux samples show this, see [samples/linux_sample.cmake](samples/linux_sample.cmake).
+See [Dependencies](docs/configuration.md#dependencies) for how Mbed TLS,
+zcbor and compact25519 are found.
 
-**Zephyr**: the repository is a Zephyr module. Add it to your west manifest
+**Zephyr:** the repository is a Zephyr module. Add it to your west manifest
 (or to `ZEPHYR_EXTRA_MODULES`) and enable it in `prj.conf`:
 
 ```
@@ -67,214 +73,149 @@ CONFIG_UOSCORE=y
 CONFIG_UEDHOC=y
 ```
 
-The module uses Zephyr's zcbor (`CONFIG_ZCBOR`, `CONFIG_ZCBOR_CANONICAL`) and
-PSA Crypto/Mbed TLS modules. All options are in [zephyr/Kconfig](zephyr/Kconfig).
+## API
 
-## Dev Container
+Full description: [docs/usage.md](docs/usage.md).
 
-The repository contains a VS Code dev container with Zephyr, the Zephyr SDK and debug probe tools preinstalled. Open the folder in VS Code and select **Reopen in Container** to build and run the tests without installing a local toolchain. The CI uses the same container. See [.devcontainer/README.md](.devcontainer/README.md) for details.
+### OSCORE
 
-## Test coverage
-* [Test coverage report uOSCORE](https://eriptic.github.io/uoscore-uedhoc/src/oscore/index.html)
-* [Test coverage report uEDHOC](https://eriptic.github.io/uoscore-uedhoc/src/edhoc/index.html)
+Headers: [include/oscore.h](include/oscore.h).
 
+1. `oscore_context_init()` creates the security context, once on each side.
+2. `coap2oscore()` protects a CoAP message before it is sent.
+3. `oscore2coap()` turns a received OSCORE message back into CoAP.
 
-## Project (Folder) Structure
+Never use the same master secret and salt twice without NVM support, see
+[Preventing nonce reuse](docs/usage.md#preventing-nonce-reuse).
 
-```
-.
-|---cddl_models/
-|---externals/
-|---include/
-|---samples/
-|---scripts/
-|---src/
-|---test/
-|---test_vectors/
-```
-* The folder `cddl_models` contains CDDL models for all CBOR structures.
-* The folder `externals` contains the external libraries and tools as git submodules.
-* The folder `include` contains all header file.
-* The folder `samples` contains some usage examples.
-* The folder `scripts` contains scripts for generatinc C code from CDDL models and converting the json formatted EDHOC test vectors to a C header
-* The folder `src` contains all source file.
-* The folder `test` contains automated tests. 
-* The folder `test_vectors` contains tests vectors. 
-
-## API and Usage Model
-
-#### uOSCORE
-
-The API of uOSCORE consists of four functions: 
-* `oscore_context_init()`,
-* `oscore_context_deinit()`,
-*  `coap2oscore()` and 
-*  `oscore2coap()`.
-
-`coap2oscore()` and `oscore2coap()` convert CoAP to OSCORE packets and vice versa. `oscore_context_init()` initializes the OSCORE security context. 
-
-First, `oscore_context_init()` function needs to be called on the client and server side, then `coap2oscore()` and `oscore2coap()`  are called just before sending or receiving packets over the network.
-
-With Mbed TLS, the master secret can be given as a PSA key ID in `master_secret_id` instead of `master_secret`. The key must be of type `PSA_KEY_TYPE_DERIVE` with the algorithm `PSA_ALG_HKDF(PSA_ALG_SHA_256)` and the usage `PSA_KEY_USAGE_DERIVE`, and PSA must support HKDF (`PSA_WANT_ALG_HKDF`). The Sender and Recipient Keys are then derived into volatile PSA keys. Call `oscore_context_deinit()` to destroy them before the context is initialized again, e.g., after a new EDHOC run, or discarded.
-
-<img src="oscore_usage.svg" alt="drawing" width="600"/>
-
-
-#### uEDHOC
-
-The API of uEDHOC consists of four functions:
-*  `ephemeral_dh_key_gen()`
-* `edhoc_initiator_run()`,
-* `edhoc_responder_run()`,
-* `edhoc_exporter()`,
-
-`ephemeral_dh_key_gen()` is used to generate fresh ephemeral DH keys before running the protocol. This function requires a random seed suable for cryptographic purposes. `edhoc_initiator_run()` and `edhoc_responder_run() ` has to be called on the initiator and responder side respectively. They return the External Authorization data `EAD_x`,  the derived shared secret `PRK_out`.   `PRK_out` is used as input for `edhoc_exporter()` to derive application specific keys, e.g., OSCORE master secret and OSCORE master salt.
-
-The EDHOC protocol requires the exchange of three messages (and an optional message 4) which is independent of the underlying message transport protocol. For example [appendix-A.2 in the EDHOC specification](https://datatracker.ietf.org/doc/html/draft-ietf-lake-edhoc-15#appendix-A.2) describes how  EDHOC can be transferred over CoAP, however CoAP is not mandatory. In order to be independent of the transport protocol uEDHOC uses two callback functions which need to be implemented by the user for handling the sending and receiving of messages. These functions are:
-
-```c
-/**
- * @brief   The user should call inside this function its send function. 
- *
- * 
- * @param   sock a pointer used to identify the rx chanel, 
- *          e.g. a socket handler
- * @param   data data to be send
- */
-enum err tx(void *sock, struct byte_array *data);
-
-/**
- * @brief   The user should call inside this function its receive 
- *          function. The user should copy the received data in \p data.
- *          
- *          THE USER MUST MAKE SURE THAT HE/SHE IS NOT WRITING DATA OUTSIDE THE 
- *          RECEIVE BUFFER, I.E., THE LENGTH OF THE RECEIVED DATA IS SMALLER 
- *          THAN \p data->len. 
- * 
- *          After copying, the length of the received data should be written 
- *          in \p data->len.
- *
- * 
- * @param   sock a pointer used to identify the rx chanel, 
- *          e.g. a socket handler
- * @param   data the received message must be copied here
- */
-enum err rx(void *sock, struct byte_array  *data);
+```mermaid
+sequenceDiagram
+    participant CA as Client application
+    participant CL as uOSCORE client
+    participant SL as uOSCORE server
+    participant SA as Server application
+    CA->>CL: oscore_context_init()
+    SA->>SL: oscore_context_init()
+    CA->>CL: coap2oscore(CoAP request)
+    CL-->>CA: OSCORE request
+    CA->>SA: send OSCORE request
+    SA->>SL: oscore2coap(OSCORE request)
+    SL-->>SA: CoAP request
+    Note over SA: handle the request, create a CoAP response
+    SA->>SL: coap2oscore(CoAP response)
+    SL-->>SA: OSCORE response
+    SA->>CA: send OSCORE response
+    CA->>CL: oscore2coap(OSCORE response)
+    CL-->>CA: CoAP response
 ```
 
-Note that uEDHOC does not provide correlation of messages. Correlation may be handled on the transport layer completely or partially. In cases when the correlation cannot be handled by the transport protocol the edhoc message needs to be prepended with a connection identifier, that is used on the other side to determine to which session a given message belongs. In order to remain conform with the specification in the cases where the transport cannot handle correlation a connection identifier needs to be prepended in `tx()` function and removed in the `rx()` function.
+### EDHOC
 
+Headers: [include/edhoc.h](include/edhoc.h).
 
-## Supported Cipher Suites
+1. `ephemeral_dh_key_gen()` creates fresh ephemeral keys for each run.
+2. `edhoc_initiator_run()` or `edhoc_responder_run()` runs the protocol and
+   returns PRK_out. The application gives them the `tx()` and `rx()`
+   callbacks, which send and receive the messages.
+3. `prk_out2exporter()` and `edhoc_exporter()` derive the OSCORE master
+   secret and salt from PRK_out.
 
-##### uOSCORE
+```mermaid
+sequenceDiagram
+    participant IA as Initiator application
+    participant I as uEDHOC initiator
+    participant R as uEDHOC responder
+    participant RA as Responder application
+    IA->>I: ephemeral_dh_key_gen()
+    RA->>R: ephemeral_dh_key_gen()
+    RA->>R: edhoc_responder_run(..., tx, rx, ...)
+    IA->>I: edhoc_initiator_run(..., tx, rx, ...)
+    I->>R: message_1 (through tx and rx)
+    R->>I: message_2
+    I->>R: message_3
+    opt MESSAGE_4
+        R->>I: message_4
+    end
+    I-->>IA: PRK_out
+    R-->>RA: PRK_out
+    IA->>I: prk_out2exporter(), edhoc_exporter()
+    RA->>R: prk_out2exporter(), edhoc_exporter()
+    Note over IA,RA: OSCORE master secret and salt for oscore_context_init()
+```
 
-| Algorithms                  |
-| --------------------------- |
-| AES-CCM-16-64-128,  SHA-256 |
+## Configuration
 
-##### uEDHOC
+Options are CMake cache variables (`-D<name>=<value>`) or, in Zephyr, Kconfig
+symbols. They select the features, the crypto engines and the buffer sizes.
+See [docs/configuration.md](docs/configuration.md).
 
+## Samples
 
-| Suit | Algorithms                                                                 |
-| ---- | -------------------------------------------------------------------------- |
-| 0    | AES-CCM-16-64-128, SHA-256, 8, X25519, EdDSA, AES-CCM-16-64-128, SHA-256   |
-| 1    | AES-CCM-16-128-128, SHA-256, 16, X25519, EdDSA, AES-CCM-16-64-128, SHA-256 |
-| 2    | AES-CCM-16-64-128, SHA-256, 8, P-256, ES256, AES-CCM-16-64-128, SHA-256    |
-| 3    | AES-CCM-16-128-128, SHA-256, 16, P-256, ES256, AES-CCM-16-64-128, SHA-256  |
+[samples/](samples) has Linux samples for OSCORE, EDHOC, and EDHOC followed by
+OSCORE, and Zephyr samples for EDHOC. Each Linux sample is a CMake project:
 
+```bash
+cmake -S samples/linux_oscore/server -B build/samples/linux_oscore_server -G Ninja
+cmake --build build/samples/linux_oscore_server
+```
 
+## Tests
 
+The tests are a Zephyr ztest application in [test/](test). Run them in the
+[dev container](.devcontainer/README.md):
 
-## Using Different Cryptographic Libraries or Hardware Accelerators
+```bash
+west twister -T test --integration
+```
 
-The logic of uOSCORE and uEDHOC is independent form the cryptographic library, i.e., the cryptographic library can easily be exchanged by the user. For that the user needs to provide implementations for the functions specified in `crypto_wrapper.c`. 
+See [test/README.md](test/README.md) for details. Coverage reports:
+[uOSCORE](https://eriptic.github.io/uoscore-uedhoc/src/oscore/index.html),
+[uEDHOC](https://eriptic.github.io/uoscore-uedhoc/src/edhoc/index.html).
 
-## Preventing Nonce Reuse Attacks in OSCORE
+## Repository layout
 
-AES keys should never be used more than once with a given nonce, see [RFC5084](https://datatracker.ietf.org/doc/html/rfc5084). In order to avoid this situation, the user has 2 options while creating context structure:
-- setting `fresh_master_secret_salt = true`, when given context is new (freshly obtained e.g. with EDHOC)
-- setting `fresh_master_secret_salt = false`, when the same context is used between reboots/reconnections. In this case, the user must enable Non-volatile Memory support (`UOSCORE_UEDHOC_NVM_SUPPORT=ON` in CMake, `CONFIG_UOSCORE_NVM_SUPPORT=y` in Zephyr; both define `OSCORE_NVM_SUPPORT`) and implement two functions that require access to NVM (see below). In Zephyr, the module implements them with the settings subsystem; set `CONFIG_UOSCORE_NVM_CUSTOM=y` to provide your own.
+| Folder | Content |
+|---|---|
+| [include/](include) | Header files. The API is `oscore.h` and `edhoc.h`. |
+| [src/](src) | Library source files. |
+| [cmake/](cmake) | Source list and CMake helpers. |
+| [zephyr/](zephyr) | Zephyr module (`module.yml`, `Kconfig`, `CMakeLists.txt`). |
+| [docs/](docs) | Documentation. |
+| [samples/](samples) | Linux and Zephyr samples. |
+| [test/](test) | Zephyr tests and Twister configurations. |
+| [test_vectors/](test_vectors) | Test vectors for the tests and samples. |
+| [cddl_models/](cddl_models) | CDDL models of the CBOR structures. |
+| [scripts/](scripts) | Code generation and helper scripts. |
+| [externals/](externals) | Third-party libraries (git submodules). |
+| [.devcontainer/](.devcontainer) | Dev container used locally and in CI. |
 
-Note that using NVM support is independent of the parameter above. Although it is required for using the same context multiple times, it will also be utilized (if enabled) to store context obtained with EDHOC, enabling the user to reuse it after the reboot. This behaviour is useful in situations where multiple sessions need to be stored on a device, while at the same time being able to start a completely new session with EDHOC. When such feature is not needed, `OSCORE_NVM_SUPPORT` can be disabled so only fresh sessions are acceptable.
+## Documentation
 
-   ```c
-   /**
-   * @brief When the same OSCORE master secret and salt are reused through
-   *        several reboots of the device, e.g., no fresh shared secret is
-   *        derived through EDHOC (or some other method) the Sender Sequence 
-   *        Number MUST be stored periodically in NVM. 
-   * @param nvm_key part of the context that is permitted to be used for identifying the right store slot in NVM.
-   * @param	ssn SSN to be written in NVM.
-   * @retval ok or error code if storing the SSN was not possible.
-   */
-   enum err nvm_write_ssn(const struct nvm_key_t *nvm_key, uint64_t ssn);
+- [docs/usage.md](docs/usage.md): API usage, callbacks, NVM, PSA keys.
+- [docs/configuration.md](docs/configuration.md): options, buffer sizes,
+  crypto engines, dependencies.
+- [docs/benchmarks.md](docs/benchmarks.md): flash, RAM and bytes over the air
+  compared with (D)TLS.
+- [The Cost of OSCORE and EDHOC for Constrained Devices](https://arxiv.org/pdf/2103.13832.pdf)
+  (paper).
+- [CHANGELOG.md](CHANGELOG.md): changes in each version.
 
-   /**
-   * @brief When the same OSCORE master secret and salt are reused through
-   *        several reboots of the device, e.g., no fresh shared secret is
-   *        derived through EDHOC (or some other method) the Sender Sequence 
-   *        Number MUST be restored from NVM at each reboot. 
-   * @param nvm_key part of the context that is permitted to be used for identifying the right store slot in NVM.
-   * @param	ssn SSN to be read out from NVM.
-   * @retval ok or error code if the retrieving the SSN was not possible.
-   */
-   enum err nvm_read_ssn(const struct nvm_key_t *nvm_key, uint64_t *ssn);
-   ```  
+## Contributing
 
-## Additional configuration options
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-The configuration is a set of named options. In the standalone/CMake build they
-are cache variables (`-D<name>=<value>` or a preset in
-[CMakePresets.json](CMakePresets.json)); in Zephyr they are Kconfig symbols.
-Options that change public headers are passed to your application as well, so
-the application and the library always use the same values.
+## Security
 
-| CMake (`-D...`) | Zephyr Kconfig | Defines | CMake default |
-|---|---|---|---|
-| `UOSCORE_UEDHOC_WITH_OSCORE`, `UOSCORE_UEDHOC_WITH_EDHOC` | `CONFIG_UOSCORE`, `CONFIG_UEDHOC` | | ON |
-| `UOSCORE_UEDHOC_COMPACT25519` | `CONFIG_UOSCORE_UEDHOC_COMPACT25519` | `COMPACT25519` | ON |
-| `UOSCORE_UEDHOC_TINYCRYPT` (deprecated) | `CONFIG_UOSCORE_UEDHOC_TINYCRYPT` | `TINYCRYPT` | OFF |
-| `UOSCORE_UEDHOC_DEBUG_PRINT` | `CONFIG_UOSCORE_DEBUG`, `CONFIG_UEDHOC_DEBUG` | `DEBUG_PRINT` | OFF |
-| `UOSCORE_UEDHOC_NVM_SUPPORT` | `CONFIG_UOSCORE_NVM_SUPPORT` | `OSCORE_NVM_SUPPORT` | OFF |
-| `UOSCORE_UEDHOC_VLA` | `CONFIG_UOSCORE_UEDHOC_VLA` | `VLA` | OFF |
-| `UOSCORE_UEDHOC_MESSAGE_4` | `CONFIG_UEDHOC_MESSAGE_4` | `MESSAGE_4` | OFF |
-| `UOSCORE_UEDHOC_UNIT_TEST` | `CONFIG_UOSCORE_UEDHOC_UNIT_TEST` | `UNIT_TEST` | OFF |
-| `UOSCORE_UEDHOC_<SIZE>` | (header default) | `<SIZE>` | header default |
-| `UOSCORE_UEDHOC_WARNINGS_AS_ERRORS`, `UOSCORE_UEDHOC_ASAN` | `CONFIG_COMPILER_WARNINGS_AS_ERRORS`, `CONFIG_ASAN` | | OFF |
+Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
 
-`<SIZE>` is one of the buffer sizes in `include/edhoc/buffer_sizes.h` (`EAD_SIZE`,
-`C_I_SIZE`, `C_R_SIZE`, `ID_CRED_I_SIZE`, `ID_CRED_R_SIZE`, `CRED_I_SIZE`,
-`CRED_R_SIZE`, `SUITES_I_SIZE`) or an OSCORE limit (`OSCORE_MAX_PLAINTEXT_LEN`,
-`E_OPTIONS_BUFF_MAX_LEN`, `I_OPTIONS_BUFF_MAX_LEN`, `K_SSN_NVM_STORE_INTERVAL`,
-`F_NVM_MAX_WRITE_FAILURE`, `OSCORE_INTERACTIONS_COUNT`,
-`OSCORE_SERVER_REPLAY_WINDOW_SIZE`, `OSCORE_MAX_URI_PATH_LEN`,
-`MAX_KID_CONTEXT_LEN`). In Zephyr, set them with `EXTRA_CFLAGS`, e.g.
-`west build ... -- -DEXTRA_CFLAGS=-DMAX_KID_CONTEXT_LEN=16`. The preset
-`legacy-makefile-config` reproduces the values of the former `makefile_config.mk`.
+## Support
 
-Mbed TLS (PSA Crypto) is always required; `TINYCRYPT` and `COMPACT25519` add
-alternative implementations for some operations. Supported combinations:
+[Eriptic Technologies](https://eriptic.com/) co-develops uOSCORE / uEDHOC and
+offers integration, threat analysis, security architecture and custom
+embedded security solutions. Contact: uoscore-uedhoc@eriptic.com.
 
-| Protocol | Suite | Method | Engines |
-|---|---|---|---|
-| OSCORE | | | MBEDTLS (optionally with TINYCRYPT) |
-| EDHOC | 0/1 | 0/1/2 | MBEDTLS with COMPACT25519 (Ed25519 signatures) |
-| EDHOC | 0/1 | 3 | MBEDTLS |
-| EDHOC | 2/3 | 0/1/2/3 | MBEDTLS |
+## License
 
-## Changelog and Release Process
-All notable changes are documented in [CHANGELOG.md](CHANGELOG.md), following [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
-
-* **With every pull request:** add a one-line entry with a link to the pull request under `## [Unreleased]` in the matching group (`Added`, `Changed`, `Removed`, `Fixed`, ...). Describe changes that require action from users under `Upgrade notes`.
-* **To create a release:**
-  1. Choose the version: `major` for incompatible API changes, `minor` for new backward-compatible functionality, `patch` for bug fixes only.
-  2. In `CHANGELOG.md`, rename `[Unreleased]` to `[X.Y.Z] - YYYY-MM-DD`, add a new empty `[Unreleased]` section, and update the compare links at the bottom of the file. Commit this change.
-  3. Bump the version, which updates `package.json`, commits it and creates the tag `vX.Y.Z` (requires a clean working tree):
-     ```bash
-     npm version <major|minor|patch> -m "%s"
-     ```
-  4. Push the commit and the tag:
-     ```bash
-     git push --follow-tags
-     ```
+Apache License 2.0 or MIT license, at your option. See
+[COPYRIGHT.md](COPYRIGHT.md), [LICENSE-APACHE](LICENSE-APACHE) and
+[LICENSE-MIT](LICENSE-MIT).
