@@ -161,15 +161,12 @@ enum err ciphertext_decrypt_split(
 
 	PRINT_ARRAY("plaintext", plaintext->ptr, plaintext->len);
 
-	if (ctxt == CIPHERTEXT4 && plaintext->len != 0) {
-		TRY(_memcpy_s(ead->ptr, ead->len, plaintext->ptr,
-			      plaintext->len));
-		ead->len = plaintext->len;
-		PRINT_ARRAY("EAD_4", ead->ptr, ead->len);
-	} else if (ctxt == CIPHERTEXT4 && plaintext->len == 0) {
-		ead->ptr = NULL;
-		ead->len = 0;
-		PRINT_MSG("No EAD_4\n");
+	if (ctxt == CIPHERTEXT4) {
+		/*PLAINTEXT_4 is EAD_4, a sequence of EAD items*/
+		TRY(ead_items_copy(plaintext->ptr, plaintext->len, ead));
+		if (ead->len) {
+			PRINT_ARRAY("EAD_4", ead->ptr, ead->len);
+		}
 	} else {
 		if (ctxt == CIPHERTEXT2) {
 			TRY(plaintext_split(plaintext, c_r, id_cred, sig_or_mac,

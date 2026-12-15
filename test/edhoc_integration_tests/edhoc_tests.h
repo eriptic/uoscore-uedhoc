@@ -170,4 +170,51 @@ void t_message_4_larger_than_message_3(void);
  * @brief       Tests that identifiers sent in a form that is not allowed are rejected.
  */
 void t_identifier_encoding(void);
+
+/**
+ * @brief       Tests that the initiator sends EAD_1 as a sequence of EAD
+ *              items.
+ */
+void t_ead_1_items_sent(void);
+
+/**
+ * @brief       Tests that the responder does not ignore a critical EAD_1 item.
+ */
+void t_ead_1_critical_item_not_dropped(void);
+
+/**
+ * @brief       Tests that without an EAD callback a critical item ends the
+ *              session and other items are ignored.
+ */
+void t_ead_null_callback(void);
+
+/**
+ * @brief       Tests that EAD_2 and EAD_3 items are received as sent.
+ */
+void t_ead_2_3_items(void);
+
+/**
+ * @brief       Tests that EAD items that don't fit are ignored unless
+ *              critical.
+ */
+void t_ead_ignored_without_room(void);
+
+/**
+ * @brief       Tests a handshake with padding in EAD_2 and EAD_3 that doesn't
+ *              fit in the EAD buffer.
+ */
+void t_ead_2_3_padding_without_room(void);
+
+/**
+ * @brief       Tests that EAD_1, EAD_2 and EAD_3 that are not sequences of
+ *              EAD items are not sent.
+ */
+void t_ead_bad_outgoing(void);
+
+/**
+ * @brief       Tests that EAD_4 is received as EAD items, that items that
+ *              don't fit are ignored unless critical, and that an EAD_4 that
+ *              is not a sequence of EAD items is not sent.
+ */
+void t_ead_4_items(void);
 #endif

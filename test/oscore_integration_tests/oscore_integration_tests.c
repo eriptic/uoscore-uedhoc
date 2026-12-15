@@ -14,6 +14,10 @@
 
 #include "oscore/oscore_coap.h"
 #include "oscore/option.h"
+#include "oscore/aad.h"
+#include "oscore/nonce.h"
+#include "oscore/oscore_cose.h"
+#include "common/unit_test.h"
 
 #include "common/print_util.h"
 
@@ -1511,4 +1515,121 @@ void t14_oscore_master_secret_key_id(void)
 	psa_reset_key_attributes(&attr);
 	zassert_equal(psa_destroy_key(master_secret_id), PSA_SUCCESS,
 		      "psa_destroy_key failed");
+}
+
+/**
+ * Nested OSCORE is not defined (RFC 8613 Section 4.1.3.7).
+ */
+void t15_oscore_client_refuses_nested_oscore(void)
+{
+	struct context cc;
+	struct oscore_init_params params_client =
+		get_default_params(NORMAL, FRESH);
+	/* GET with an OSCORE option (0x09) and Uri-Path "a" */
+	static const uint8_t req[] = { 0x41, 0x01, 0x12, 0x34, 0xaa,
+				       0x91, 0x09, 0x21, 'a' };
+	uint8_t oscore_pkt[256];
+	uint32_t oscore_pkt_len = sizeof(oscore_pkt);
+
+	zassert_equal(oscore_context_init(&params_client, &cc), ok,
+		      "Error in oscore_context_init for client");
+	zassert_equal(coap2oscore((uint8_t *)req, sizeof(req), oscore_pkt,
+				  &oscore_pkt_len, &cc),
+		      not_supported_feature, "Nested OSCORE accepted");
+}
+
+/**
+ * Protects a request plaintext (code, Class E options and payload) as
+ * coap2oscore() does, without looking at the options in it.
+ */
+static void protect_request_plaintext(struct context *c, uint8_t *plaintext,
+				      uint32_t plaintext_len, uint8_t *out,
+				      uint32_t *out_len)
+{
+	/* CON request, token 0xaa */
+	static const uint8_t header[] = { 0x41, 0x01, 0x12, 0x34, 0xaa };
+	uint8_t piv_buf[MAX_PIV_LEN];
+	uint8_t nonce_buf[NONCE_LEN];
+	uint8_t aad_buf[MAX_AAD_LEN];
+	uint8_t ciphertext_buf[64];
+	struct byte_array piv = BYTE_ARRAY_INIT(piv_buf, sizeof(piv_buf));
+	struct byte_array nonce = BYTE_ARRAY_INIT(nonce_buf, sizeof(nonce_buf));
+	struct byte_array aad = BYTE_ARRAY_INIT(aad_buf, sizeof(aad_buf));
+	struct byte_array pt = BYTE_ARRAY_INIT(plaintext, plaintext_len);
+	struct byte_array ciphertext =
+		BYTE_ARRAY_INIT(ciphertext_buf, plaintext_len + AUTH_TAG_LEN);
+	struct byte_array header_ba =
+		BYTE_ARRAY_INIT((uint8_t *)header, sizeof(header));
+	struct oscore_option oscore_option;
+	struct o_coap_packet request;
+	struct o_coap_packet oscore_pkt;
+
+	zassert_equal(ssn2piv(c->sc.ssn, &piv), ok, "ssn2piv failed");
+	c->sc.ssn++;
+	zassert_equal(create_nonce(&c->sc.sender_id, &piv, &c->cc.common_iv,
+				   &nonce),
+		      ok, "create_nonce failed");
+	zassert_equal(oscore_option_generate(&piv, &c->sc.sender_id,
+					     &c->cc.id_context, &oscore_option),
+		      ok, "oscore_option_generate failed");
+	zassert_equal(create_aad(NULL, 0, c->cc.aead_alg, &c->sc.sender_id,
+				 &piv, &aad),
+		      ok, "create_aad failed");
+	zassert_equal(oscore_cose_encrypt(&pt, &ciphertext, &nonce, &aad,
+					  &c->sc.sender_key,
+					  c->sc.sender_key_id),
+		      ok, "oscore_cose_encrypt failed");
+
+	memset(&request, 0, sizeof(request));
+	memset(&oscore_pkt, 0, sizeof(oscore_pkt));
+	zassert_equal(coap_deserialize(&header_ba, &request), ok,
+		      "coap_deserialize failed");
+	zassert_equal(oscore_pkg_generate(&request, &oscore_pkt, NULL, 0,
+					  &ciphertext, &oscore_option),
+		      ok, "oscore_pkg_generate failed");
+	zassert_equal(coap_serialize(&oscore_pkt, out, out_len), ok,
+		      "coap_serialize failed");
+}
+
+/**
+ * A request whose decrypted options hold an OSCORE option is refused (RFC 8613
+ * Section 4.1.3.7). The same request without it is accepted.
+ */
+void t16_oscore_server_refuses_nested_oscore(void)
+{
+	struct context cc;
+	struct context cs;
+	struct oscore_init_params params_client =
+		get_default_params(NORMAL, FRESH);
+	struct oscore_init_params params_server =
+		get_default_params(REVERSED, FRESH);
+	/* GET, Uri-Path "a" */
+	uint8_t plain[] = { 0x01, 0xb1, 'a' };
+	/* GET, an empty OSCORE option, Uri-Path "a" */
+	uint8_t nested[] = { 0x01, 0x90, 0x21, 'a' };
+	uint8_t oscore_pkt[256];
+	uint32_t oscore_pkt_len;
+	uint8_t coap_pkt[256];
+	uint32_t coap_pkt_len;
+
+	zassert_equal(oscore_context_init(&params_client, &cc), ok,
+		      "Error in oscore_context_init for client");
+	zassert_equal(oscore_context_init(&params_server, &cs), ok,
+		      "Error in oscore_context_init for server");
+
+	oscore_pkt_len = sizeof(oscore_pkt);
+	coap_pkt_len = sizeof(coap_pkt);
+	protect_request_plaintext(&cc, plain, sizeof(plain), oscore_pkt,
+				  &oscore_pkt_len);
+	zassert_equal(oscore2coap(oscore_pkt, oscore_pkt_len, coap_pkt,
+				  &coap_pkt_len, &cs),
+		      ok, "Request without nested OSCORE refused");
+
+	oscore_pkt_len = sizeof(oscore_pkt);
+	coap_pkt_len = sizeof(coap_pkt);
+	protect_request_plaintext(&cc, nested, sizeof(nested), oscore_pkt,
+				  &oscore_pkt_len);
+	zassert_equal(oscore2coap(oscore_pkt, oscore_pkt_len, coap_pkt,
+				  &coap_pkt_len, &cs),
+		      not_supported_feature, "Nested OSCORE accepted");
 }

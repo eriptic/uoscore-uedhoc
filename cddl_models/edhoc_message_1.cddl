@@ -14,5 +14,7 @@ message_1 = (
 	SUITES_I: [ suite: 2**10 int ] / int,
 	G_X: bstr,
 	C_I: int / bstr,
-	? ead_1: bstr,
 )
+
+; EAD_1, a sequence of EAD items (RFC 9528 Section 3.8), follows C_I. It is
+; checked and copied by ead_items_copy(), not by the generated code.
