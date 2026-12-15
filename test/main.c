@@ -54,7 +54,6 @@
 #define T604_SERVER_REPLAY_INSERT_ZERO_TEST 38
 #define T605_SERVER_REPLAY_INSERT_TEST 39
 #define T606_SERVER_REPLAY_STANDARD_SCENARIO_TEST 40
-#define T800_OSCORE_LATENCY_TEST 41
 #define TEST_EDHOC_INITIATOR_X509_X5T_RFC9529 42
 #define TEST_EDHOC_RESPONDER_X509_X5T_RFC9529 43
 #define TEST_EDHOC_INITIATOR_STATIC_DH_KID_RFC9529 44
@@ -562,18 +561,3 @@ ZTEST(uoscore_uedhoc, t_ead_4_items)
 }
 #endif
 
-/*
- * In order to measure the latency of coap2oscore, oscore2coap, 
- * edhoc_responder_run, edhoc_initiator_run you need one of the supported boards 
- * by Zephyr OS, see https://docs.zephyrproject.org/latest/boards/index.html
- * Make sure that MEASURE_LATENCY_ON is enabled in CMakeLists.txt
- * Build flash the test project for your board e.g.,
- * west build -b=nrf9160dk/nrf9160; west flash.
- * make also sure that DEBUG_PRINT is disabled
- */
-#ifdef MEASURE_LATENCY_ON
-ZTEST(uoscore_uedhoc, t800_oscore)
-{
-	skip(T800_OSCORE_LATENCY_TEST, t800_oscore_latency_test);
-}
-#endif /*MEASURE_LATENCY_ON*/

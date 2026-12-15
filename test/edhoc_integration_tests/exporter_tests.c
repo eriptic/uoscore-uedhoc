@@ -1,7 +1,6 @@
 #include <string.h>
 #include <edhoc.h>
 #include <zephyr/ztest.h>
-#include <zephyr/debug/thread_analyzer.h>
 #include "edhoc_test_vectors_exporter_v15.h"
 
 void test_exporter(void)
@@ -56,10 +55,6 @@ void test_exporter(void)
 	zassert_true(err == 0, "edhoc_exporter failed");
 	zassert_mem_equal__(T1_OSCORE_MASTER_SALT, master_salt.ptr,
 			    master_salt.len, "wrong master_salt");
-
-#ifdef REPORT_STACK_USAGE
-	thread_analyzer_print(0);
-#endif
 }
 
 void t_exporter_context(void)

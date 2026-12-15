@@ -171,6 +171,9 @@ version tags.
   scenarios now.
 - `Doxyfile` (not used by any build or CI job) and `test_vectors/old/` (EDHOC
   draft v11 and v14 test vectors).
+- test: `MEASURE_LATENCY_ON` and `REPORT_STACK_USAGE`, the OSCORE latency test
+  (`t800`) and `test/latency.h`. They were disabled and not built by CI. CI
+  measures stack usage with `test/ci_scripts/stack_report_gen.sh`.
 
 ### Fixed
 - EDHOC: a static DH public key given as an uncompressed P-256 point (65
@@ -189,8 +192,7 @@ version tags.
 - test: the initiator/responder threads of the EDHOC interaction tests had
   7500-byte stacks; with Zephyr's Mbed TLS they need up to 8336 bytes
   (measured on the KIT_PSE84_AI), which overflowed. They now have 10240 bytes
-  (`STACKSIZE`, can be overridden at build time). `REPORT_STACK_USAGE` builds
-  again with the current `thread_analyzer_print()` API.
+  (`STACKSIZE`, can be overridden at build time).
 - EDHOC: `PLAINTEXT2_SIZE` is computed from `ID_CRED_R_SIZE`. It used
   `ID_CRED_I_SIZE`, so a message_2 with an ID_CRED_R larger than
   `ID_CRED_I_SIZE` was rejected ([#93]).

@@ -42,7 +42,6 @@ target_sources(app PRIVATE
   edhoc_integration_tests/initiator_responder_interaction.c
   edhoc_integration_tests/txrx_wrapper.c
   oscore_integration_tests/oscore_integration_tests.c
-  oscore_latency_tests/oscore_latency_test.c
   oscore_unit_tests/unit_test_coap2oscore.c
   oscore_unit_tests/unit_test_option.c
   oscore_unit_tests/unit_test_oscore2coap.c
@@ -76,8 +75,3 @@ endif()
 if(CONFIG_UOSCORE_DEBUG OR CONFIG_UEDHOC_DEBUG)
   target_compile_definitions(app PRIVATE DEBUG_PRINT)
 endif()
-
-target_compile_definitions(app PRIVATE
-  #MEASURE_LATENCY_ON
-  #REPORT_STACK_USAGE
-)

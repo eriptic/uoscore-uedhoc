@@ -6,12 +6,10 @@
 
 #include <zephyr/kernel.h>
 #include <zephyr/ztest.h>
-#include <zephyr/debug/thread_analyzer.h>
 
 #include <edhoc.h>
 
 #include "edhoc_test_vectors_p256_v15.h"
-#include "latency.h"
 
 uint8_t I_prk_exporter_buf[32];
 struct byte_array I_prk_exporter = { .ptr = I_prk_exporter_buf,
@@ -232,10 +230,6 @@ void thread_initiator(void *vec_num, void *dummy2, void *dummy3)
 	}
 	PRINT_ARRAY("OSCORE Master Salt", I_master_salt.ptr, I_master_salt.len);
 
-#ifdef REPORT_STACK_USAGE
-	thread_analyzer_print(0);
-#endif
-
 	return;
 end:
 	PRINTF("An error has occurred. Error code: %d\n", r);
@@ -330,10 +324,6 @@ void thread_responder(void *vec_num, void *dummy2, void *dummy3)
 	}
 	PRINT_ARRAY("OSCORE Master Salt", R_master_salt.ptr, R_master_salt.len);
 
-#ifdef REPORT_STACK_USAGE
-	thread_analyzer_print(0);
-#endif
-
 	return;
 end:
 	PRINTF("An error has occurred. Error code: %d\n", r);
@@ -389,12 +379,12 @@ int test_initiator_responder_interaction(int vec_num)
 
 void t_initiator_responder_interaction1()
 {
-	MEASURE_LATENCY(test_initiator_responder_interaction(1));
+	test_initiator_responder_interaction(1);
 }
 
 void t_initiator_responder_interaction2()
 {
-	MEASURE_LATENCY(test_initiator_responder_interaction(2));
+	test_initiator_responder_interaction(2);
 }
 
 /* A peer that gave up must not block the other one forever */
