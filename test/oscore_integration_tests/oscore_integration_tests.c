@@ -1348,6 +1348,66 @@ void t13_oscore_long_ids(void)
 }
 
 /**
+ * A request and its response with an ID Context of 16 bytes, the size of the
+ * procedure of RFC 8613 Appendix B.2.
+ */
+void t17_oscore_long_id_context(void)
+{
+#if MAX_KID_CONTEXT_LEN >= 16
+	static const uint8_t id_context[16] = { 0x10, 0x11, 0x12, 0x13,
+						0x14, 0x15, 0x16, 0x17,
+						0x18, 0x19, 0x1a, 0x1b,
+						0x1c, 0x1d, 0x1e, 0x1f };
+	struct context cc;
+	struct context cs;
+	struct oscore_init_params params_client =
+		get_default_params(NORMAL, FRESH);
+	struct oscore_init_params params_server =
+		get_default_params(REVERSED, FRESH);
+	uint8_t oscore_pkt[256];
+	uint32_t oscore_pkt_len = sizeof(oscore_pkt);
+	uint8_t coap_pkt[256];
+	uint32_t coap_pkt_len = sizeof(coap_pkt);
+
+	params_client.id_context.ptr = (uint8_t *)id_context;
+	params_client.id_context.len = sizeof(id_context);
+	params_server.id_context = params_client.id_context;
+
+	zassert_equal(oscore_context_init(&params_client, &cc), ok,
+		      "Error in oscore_context_init for client");
+	zassert_equal(oscore_context_init(&params_server, &cs), ok,
+		      "Error in oscore_context_init for server");
+
+	/* the request carries the ID Context as 'kid context' */
+	zassert_equal(coap2oscore((uint8_t *)T1__COAP_REQ, T1__COAP_REQ_LEN,
+				  oscore_pkt, &oscore_pkt_len, &cc),
+		      ok, "Error in coap2oscore!");
+	zassert_equal(oscore2coap(oscore_pkt, oscore_pkt_len, coap_pkt,
+				  &coap_pkt_len, &cs),
+		      ok, "Error in oscore2coap!");
+	zassert_equal(coap_pkt_len, T1__COAP_REQ_LEN, "wrong request length");
+	zassert_mem_equal__(coap_pkt, T1__COAP_REQ, T1__COAP_REQ_LEN,
+			    "wrong request");
+
+	oscore_pkt_len = sizeof(oscore_pkt);
+	coap_pkt_len = sizeof(coap_pkt);
+	zassert_equal(coap2oscore((uint8_t *)T1__COAP_RESPONSE,
+				  T1__COAP_RESPONSE_LEN, oscore_pkt,
+				  &oscore_pkt_len, &cs),
+		      ok, "Error in coap2oscore!");
+	zassert_equal(oscore2coap(oscore_pkt, oscore_pkt_len, coap_pkt,
+				  &coap_pkt_len, &cc),
+		      ok, "Error in oscore2coap!");
+	zassert_equal(coap_pkt_len, T1__COAP_RESPONSE_LEN,
+		      "wrong response length");
+	zassert_mem_equal__(coap_pkt, T1__COAP_RESPONSE, T1__COAP_RESPONSE_LEN,
+			    "wrong response");
+#else
+	ztest_test_skip();
+#endif
+}
+
+/**
  * A message with an unknown CoAP version is not processed (RFC 7252 Section 3).
  */
 void t25_oscore_server_unknown_coap_version(void)

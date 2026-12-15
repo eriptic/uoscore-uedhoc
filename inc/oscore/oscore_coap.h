@@ -20,12 +20,15 @@
 
 #define MAX_TOKEN_LEN 8
 #define MAX_PIV_LEN 5
-#define MAX_KID_CONTEXT_LEN                                                    \
-	8 /*This implementation supports Context IDs up to 8 byte*/
+/* Default 8 bytes; can be overridden at build time */
+#ifndef MAX_KID_CONTEXT_LEN
+#define MAX_KID_CONTEXT_LEN 8
+#endif
 #define MAX_KID_LEN 8
 /* Enc_structure overhead + aad_array overhead + largest kid + largest PIV */
 #define MAX_AAD_LEN (16 + 7 + MAX_KID_LEN + MAX_PIV_LEN)
-#define MAX_INFO_LEN 50
+/* info array overhead (alg, type, L) + largest id + largest ID Context */
+#define MAX_INFO_LEN (12 + (2 + MAX_KID_LEN) + (2 + MAX_KID_CONTEXT_LEN))
 #define MAX_SSN_VALUE                                                          \
 	0xFFFFFFFFFF /* maximum SSN value is 2^40-1, according to RFC 8613 p. 7.2.1.*/
 
