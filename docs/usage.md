@@ -1,7 +1,7 @@
 # Usage
 
-The README has the short API overview and the sequence diagrams, see
-[API](../README.md#api). This page has the details.
+The README has the short API overview, see [API](../README.md#api). This page
+has the details.
 
 ## Contents
 

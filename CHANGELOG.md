@@ -157,9 +157,8 @@ version tags.
   usage is in `docs/usage.md`, the configuration options in
   `docs/configuration.md`, the changelog and release rules in
   `CONTRIBUTING.md`. `benchmarks.md` moved to `docs/`. The OSCORE usage
-  picture is replaced by Mermaid sequence diagrams for OSCORE and EDHOC.
-  `README.MD`, `COPYRIGHT.MD` and the test and sample READMEs are renamed to
-  `.md`.
+  picture (`oscore_usage.svg`) is removed. `README.MD`, `COPYRIGHT.MD` and the
+  test and sample READMEs are renamed to `.md`.
 
 ### Removed
 

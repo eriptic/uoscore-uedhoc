@@ -88,27 +88,6 @@ Headers: [include/oscore.h](include/oscore.h).
 Never use the same master secret and salt twice without NVM support, see
 [Preventing nonce reuse](docs/usage.md#preventing-nonce-reuse).
 
-```mermaid
-sequenceDiagram
-    participant CA as Client application
-    participant CL as uOSCORE client
-    participant SL as uOSCORE server
-    participant SA as Server application
-    CA->>CL: oscore_context_init()
-    SA->>SL: oscore_context_init()
-    CA->>CL: coap2oscore(CoAP request)
-    CL-->>CA: OSCORE request
-    CA->>SA: send OSCORE request
-    SA->>SL: oscore2coap(OSCORE request)
-    SL-->>SA: CoAP request
-    Note over SA: handle the request, create a CoAP response
-    SA->>SL: coap2oscore(CoAP response)
-    SL-->>SA: OSCORE response
-    SA->>CA: send OSCORE response
-    CA->>CL: oscore2coap(OSCORE response)
-    CL-->>CA: CoAP response
-```
-
 ### EDHOC
 
 Headers: [include/edhoc.h](include/edhoc.h).
@@ -119,29 +98,6 @@ Headers: [include/edhoc.h](include/edhoc.h).
    callbacks, which send and receive the messages.
 3. `prk_out2exporter()` and `edhoc_exporter()` derive the OSCORE master
    secret and salt from PRK_out.
-
-```mermaid
-sequenceDiagram
-    participant IA as Initiator application
-    participant I as uEDHOC initiator
-    participant R as uEDHOC responder
-    participant RA as Responder application
-    IA->>I: ephemeral_dh_key_gen()
-    RA->>R: ephemeral_dh_key_gen()
-    RA->>R: edhoc_responder_run(..., tx, rx, ...)
-    IA->>I: edhoc_initiator_run(..., tx, rx, ...)
-    I->>R: message_1 (through tx and rx)
-    R->>I: message_2
-    I->>R: message_3
-    opt MESSAGE_4
-        R->>I: message_4
-    end
-    I-->>IA: PRK_out
-    R-->>RA: PRK_out
-    IA->>I: prk_out2exporter(), edhoc_exporter()
-    RA->>R: prk_out2exporter(), edhoc_exporter()
-    Note over IA,RA: OSCORE master secret and salt for oscore_context_init()
-```
 
 ## Configuration
 
@@ -210,9 +166,7 @@ Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
 
 ## Support
 
-[Eriptic Technologies](https://eriptic.com/) co-develops uOSCORE / uEDHOC and
-offers integration, threat analysis, security architecture and custom
-embedded security solutions. Contact: uoscore-uedhoc@eriptic.com.
+Contact: uoscore-uedhoc@eriptic.com.
 
 ## License
 
