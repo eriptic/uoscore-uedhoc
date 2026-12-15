@@ -76,7 +76,7 @@
 				"nordic-semiconductor.nrf-devicetree",
 				"ms-vscode.vscode-serial-monitor",
 				"xaver.clang-format",
-				// Live Preview: shows the HTML test report (see test/README.MD)
+				// Live Preview: shows the HTML test report (see test/README.md)
 				"ms-vscode.live-server"
 			]
 		}

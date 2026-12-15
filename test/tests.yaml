@@ -1,4 +1,4 @@
-# Test configurations, run by Twister. See README.MD.
+# Test configurations, run by Twister. See README.md.
 
 common:
   tags: [uoscore, uedhoc]

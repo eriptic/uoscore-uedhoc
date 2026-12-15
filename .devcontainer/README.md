@@ -33,7 +33,7 @@ another machine, rebuild the container.
 west twister -T test --integration
 ```
 
-See [test/README.MD](../test/README.MD) for other boards, single
+See [test/README.md](../test/README.md) for other boards, single
 configurations and debug output. The CI scripts in `test/ci_scripts/`
 (standalone library check, Linux samples, ROM and stack reports) can be run the
 same way from inside the container.

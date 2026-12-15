@@ -130,7 +130,7 @@ version tags.
 - Dev container: Ninja 1.13.2 from PyPI replaces Ubuntu's 1.11.1, so parallel
   Twister builds share the CPUs through Twister's job server. junit2html
   (pinned) and the Live Preview extension are installed to view Twister's
-  test report as HTML (see `test/README.MD`). Rebuild the container to get
+  test report as HTML (see `test/README.md`). Rebuild the container to get
   these.
 - Dev container and tests: support for the Infineon KIT_PSE84_AI
   (`kit_pse84_ai/pse846gps2dbzc4a/m33`). The container fetches the

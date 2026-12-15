@@ -37,7 +37,7 @@ cmake --build --preset default
 `legacy-makefile-config` (an example of setting options) and `ci` (the CI
 check: warnings as errors, API headers self-contained). The library's test
 configurations are Zephyr test scenarios in [test/tests.yaml](test/tests.yaml),
-run with Twister (see [test/README.MD](test/README.MD)).
+run with Twister (see [test/README.md](test/README.md)).
 
 The archive contains only uoscore-uedhoc. A standalone build also builds its
 dependencies from `externals/` as separate libraries (`build/default/externals/`).
