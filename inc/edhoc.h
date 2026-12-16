@@ -75,8 +75,10 @@ struct edhoc_responder_context {
 	struct byte_array suites_r;
 	struct byte_array g_y; /*ephemeral dh public key*/
 	struct byte_array y; /*ephemeral dh secret key*/
+	uint32_t y_key_id; /*P-256 PSA key ID used when y is empty*/
 	struct byte_array g_r; /* static DH pk -> use only with method 1 or 3*/
 	struct byte_array r; /* static DH sk -> use only with method 1 or 3*/
+	uint32_t r_key_id; /*P-256 PSA key ID used when r is empty*/
 	struct byte_array ead_2; /*EAD items to be sent in message 2*/
 	struct byte_array ead_4; /*EAD items to be sent in message 4*/
 	struct byte_array id_cred_r;
@@ -97,8 +99,10 @@ struct edhoc_initiator_context {
 	struct byte_array cred_i;
 	struct byte_array g_x; /*ephemeral dh public key*/
 	struct byte_array x; /*ephemeral dh secret key*/
+	uint32_t x_key_id; /*P-256 PSA key ID used when x is empty*/
 	struct byte_array g_i; /* static DH pk -> use only with method 2 or 3*/
 	struct byte_array i; /* static DH sk -> use only with method 2 or 3*/
+	uint32_t i_key_id; /*P-256 PSA key ID used when i is empty*/
 	struct byte_array sk_i; /*sign key use with method 0 and 2*/
 	struct byte_array pk_i; /*coresp. pk to sk_r -use with method 0 and 2*/
 	void *sock; /*pointer used as handler for sockets by tx/rx */
@@ -121,6 +125,20 @@ struct edhoc_initiator_context {
 enum err WEAK ephemeral_dh_key_gen(enum ecdh_alg alg, uint32_t seed,
 				   struct byte_array *sk,
 				   struct byte_array *pk);
+
+/**
+ * @brief			Generates a volatile ephemeral ECDH key pair in
+ *				PSA, so the private key never leaves the PSA key
+ *				store. The caller destroys the key with
+ *				psa_destroy_key(). Supported with MBEDTLS only.
+ *
+ * @param alg			The ECDH algorithm to be used (P256 only).
+ * @param[out] sk_id 		PSA key ID of the private key.
+ * @param[out] pk 		Public key (x coordinate).
+ * @return 			Ok or error code.
+ */
+enum err WEAK ephemeral_dh_key_gen_psa(enum ecdh_alg alg, uint32_t *sk_id,
+				       struct byte_array *pk);
 
 /**
  * @brief 			Encodes an EDHOC error message. Applications

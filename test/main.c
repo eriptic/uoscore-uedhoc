@@ -95,6 +95,9 @@
 #define T_EAD_2_3_PADDING_WITHOUT_ROOM 76
 #define T_EAD_BAD_OUTGOING 77
 #define T_EAD_4_ITEMS 78
+#define TEST_EDHOC_INITIATOR_STATIC_DH_KID_PSA_RFC9529 82
+#define TEST_EDHOC_RESPONDER_STATIC_DH_KID_PSA_RFC9529 83
+#define TEST_EPHEMERAL_DH_KEY_GEN_PSA 84
 
 // if this macro is defined all tests will be executed
  #define EXECUTE_ALL_TESTS
@@ -407,6 +410,23 @@ ZTEST(uoscore_uedhoc, test_edhoc_responder_static_dh_kid_rfc9529)
 {
 	skip(TEST_EDHOC_RESPONDER_STATIC_DH_KID_RFC9529,
 	     test_edhoc_responder_static_dh_kid_rfc9529);
+}
+
+ZTEST(uoscore_uedhoc, test_edhoc_initiator_static_dh_kid_psa_rfc9529)
+{
+	skip(TEST_EDHOC_INITIATOR_STATIC_DH_KID_PSA_RFC9529,
+	     test_edhoc_initiator_static_dh_kid_psa_rfc9529);
+}
+
+ZTEST(uoscore_uedhoc, test_edhoc_responder_static_dh_kid_psa_rfc9529)
+{
+	skip(TEST_EDHOC_RESPONDER_STATIC_DH_KID_PSA_RFC9529,
+	     test_edhoc_responder_static_dh_kid_psa_rfc9529);
+}
+
+ZTEST(uoscore_uedhoc, test_ephemeral_dh_key_gen_psa)
+{
+	skip(TEST_EPHEMERAL_DH_KEY_GEN_PSA, test_ephemeral_dh_key_gen_psa);
 }
 
 ZTEST(uoscore_uedhoc, test_edhoc_initiator_empty_c_r)
