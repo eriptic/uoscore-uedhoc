@@ -107,6 +107,7 @@ API: [include/edhoc.h](../include/edhoc.h).
 | Function | Purpose |
 |---|---|
 | `ephemeral_dh_key_gen()` | Generates an ephemeral DH key pair from a random seed. |
+| `ephemeral_dh_key_gen_psa()` | Generates an ephemeral P-256 key pair in PSA; the private key stays in the PSA key store. |
 | `edhoc_initiator_run()`, `edhoc_initiator_run_extended()` | Runs EDHOC as initiator. The extended version also returns C_R. |
 | `edhoc_responder_run()`, `edhoc_responder_run_extended()` | Runs EDHOC as responder. The extended version also returns C_I and the initiator's public key. |
 | `prk_out2exporter()` | Computes PRK_exporter from PRK_out. |
@@ -120,6 +121,13 @@ API: [include/edhoc.h](../include/edhoc.h).
 Call `ephemeral_dh_key_gen()` before each run and put the keys in the
 initiator or responder context. It needs a random seed that is good enough
 for cryptography.
+
+With Mbed TLS and P-256 (suites 2 and 3), the private keys can stay in the
+PSA key store instead: `ephemeral_dh_key_gen_psa()` generates the ephemeral
+key pair in PSA and returns its key ID. Leave the raw key (`x`, `y`, `i` or
+`r`) empty and set the matching `x_key_id`, `y_key_id`, `i_key_id` or
+`r_key_id` in the context. The caller destroys the keys with
+`psa_destroy_key()`.
 
 ### Transport callbacks
 
