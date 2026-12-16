@@ -179,19 +179,17 @@ static inline enum err msg2_encode(const struct byte_array *g_y,
 	return ok;
 }
 
-enum err msg2_gen(struct edhoc_responder_context *c, struct runtime_context *rc,
-		  struct byte_array *c_i)
+enum err msg1_process(struct edhoc_responder_context *c,
+		      struct runtime_context *rc, struct byte_array *c_i)
 {
 	PRINT_ARRAY("message_1 (CBOR Sequence)", rc->msg.ptr, rc->msg.len);
 
-	/*EAD_2 is sent as is, it must be a sequence of EAD items*/
-	TRY(ead_items_check(c->ead_2.ptr, c->ead_2.len, false));
-
 	enum method_type method = INITIATOR_SK_RESPONDER_SK;
 	BYTE_ARRAY_NEW(suites_i, SUITES_I_SIZE, SUITES_I_SIZE);
-	BYTE_ARRAY_NEW(g_x, G_X_SIZE, G_X_SIZE);
 
-	TRY(msg1_parse(&rc->msg, &method, &suites_i, &g_x, c_i, &rc->ead));
+	rc->g_x.ptr = rc->g_x_buf;
+	rc->g_x.len = sizeof(rc->g_x_buf);
+	TRY(msg1_parse(&rc->msg, &method, &suites_i, &rc->g_x, c_i, &rc->ead));
 
 	// TODO this may be a vulnerability in case suites_i.len is zero
 	if (!(selected_suite_is_supported(suites_i.ptr[suites_i.len - 1],
@@ -203,23 +201,33 @@ enum err msg2_gen(struct edhoc_responder_context *c, struct runtime_context *rc,
 	TRY(get_suite((enum suite_label)suites_i.ptr[suites_i.len - 1],
 		      &rc->suite));
 
-	bool static_dh_r;
-	authentication_type_get(method, &rc->static_dh_i, &static_dh_r);
+	authentication_type_get(method, &rc->static_dh_i, &rc->static_dh_r);
 
-	if (g_x.len != get_ecdh_pk_len(rc->suite.edhoc_ecdh)) {
+	if (rc->g_x.len != get_ecdh_pk_len(rc->suite.edhoc_ecdh)) {
 		return cbor_decoding_error;
 	}
 
+	/*message_1 is hashed now, its buffer is reused for message_2*/
+	rc->msg1_hash.len = sizeof(rc->msg1_hash_buf);
+	TRY(hash(rc->suite.edhoc_hash, &rc->msg, &rc->msg1_hash));
+	return ok;
+}
+
+enum err msg2_build(struct edhoc_responder_context *c,
+		    struct runtime_context *rc)
+{
+	/*EAD_2 is sent as is, it must be a sequence of EAD items*/
+	TRY(ead_items_check(c->ead_2.ptr, c->ead_2.len, false));
+
 	/******************* create and send message 2*************************/
 	BYTE_ARRAY_NEW(th2, HASH_SIZE, get_hash_len(rc->suite.edhoc_hash));
-	TRY(hash(rc->suite.edhoc_hash, &rc->msg, &rc->msg1_hash));
 	TRY(th2_calculate(rc->suite.edhoc_hash, &rc->msg1_hash, &c->g_y, &th2));
 
 	/*calculate the DH shared secret*/
 	struct byte_array g_xy =
 		BYTE_ARRAY_INIT(rc->g_xy_buf, ECDH_SECRET_SIZE);
 	TRY(shared_secret_derive_key(rc->suite.edhoc_ecdh, &c->y, c->y_key_id,
-				     &g_x, g_xy.ptr));
+				     &rc->g_x, g_xy.ptr));
 
 	PRINT_ARRAY("G_XY (ECDH shared secret) ", g_xy.ptr, g_xy.len);
 
@@ -229,15 +237,15 @@ enum err msg2_gen(struct edhoc_responder_context *c, struct runtime_context *rc,
 	secure_zero(rc->g_xy_buf, sizeof(rc->g_xy_buf));
 
 	/*derive prk_3e2m*/
-	TRY(prk_derive(static_dh_r, rc->suite, SALT_3e2m, &th2, &PRK_2e, &g_x,
-		       &c->r, c->r_key_id, rc->prk_3e2m.ptr));
+	TRY(prk_derive(rc->static_dh_r, rc->suite, SALT_3e2m, &th2, &PRK_2e,
+		       &rc->g_x, &c->r, c->r_key_id, rc->prk_3e2m.ptr));
 	PRINT_ARRAY("prk_3e2m", rc->prk_3e2m.ptr, rc->prk_3e2m.len);
 
 	/*compute signature_or_MAC_2*/
 	BYTE_ARRAY_NEW(sign_or_mac_2, SIGNATURE_SIZE,
 		       get_signature_len(rc->suite.edhoc_sign));
 
-	TRY(signature_or_mac(GENERATE, static_dh_r, &rc->suite, &c->sk_r,
+	TRY(signature_or_mac(GENERATE, rc->static_dh_r, &rc->suite, &c->sk_r,
 			     &c->pk_r, &rc->prk_3e2m, &c->c_r, &th2,
 			     &c->id_cred_r, &c->cred_r, &c->ead_2, MAC_2,
 			     &sign_or_mac_2));
@@ -380,10 +388,15 @@ responder_run(struct runtime_context *rc, struct edhoc_responder_context *c,
 	PRINT_MSG("waiting to receive message 1...\n");
 	TRY(rx(c->sock, &rc->msg));
 
-	/*create and send message 2*/
-	enum err r = msg2_gen(c, rc, c_i_bytes);
+	/*process message 1, EAD_1 is processed before message 2 is created
+	(RFC 9528 Section 5.2.3)*/
+	enum err r = msg1_process(c, rc, c_i_bytes);
 	if (r == ok) {
 		r = ead_deliver(ead_process, c->params_ead_process, &rc->ead);
+	}
+	/*create and send message 2*/
+	if (r == ok) {
+		r = msg2_build(c, rc);
 	}
 	if (r != ok) {
 		return error_message_report(r, &c->suites_r, err_msg, c->sock,

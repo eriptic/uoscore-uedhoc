@@ -75,16 +75,37 @@ enum err msg3_gen(const struct edhoc_initiator_context *c,
 enum err msg4_process(struct runtime_context *rc);
 
 /**
- * @brief 		Generates message 2. This function should by used by on the 
- * 				responder side.
- * 
- * @param 		c responder context
- * @param 		rc runtime context
- * @param[out] 	c_i_bytes connection identifier C_I
- * @return 		error code
+ * @brief 			Processes message 1. This function should be
+ * 				used on the responder side. It checks the
+ * 				selected cipher suite (RFC 9528 Section 5.2.3)
+ * 				and leaves EAD_1 in rc->ead. The caller can
+ * 				then process EAD_1 and set c->c_r and c->ead_2
+ * 				before calling msg2_build().
+ *
+ * @param[in] c 		Responder context.
+ * @param[in,out] rc 		Runtime context, rc->msg holds message 1.
+ * @param[out] c_i_bytes 	Connection identifier C_I, as it is used in
+ * 				plaintext_2: an integer C_I is CBOR encoded.
+ * @retval 			Ok, error_message_sent if the selected cipher
+ * 				suite is refused, or another error code.
  */
-enum err msg2_gen(struct edhoc_responder_context *c, struct runtime_context *rc,
-		  struct byte_array *c_i_bytes);
+enum err msg1_process(struct edhoc_responder_context *c,
+		      struct runtime_context *rc, struct byte_array *c_i_bytes);
+
+/**
+ * @brief 			Generates message 2. This function should be
+ * 				used on the responder side, after msg1_process()
+ * 				succeeded on the same rc. The caller clears rc
+ * 				with secure_zero() when the session ends, also
+ * 				on an error.
+ *
+ * @param[in] c 		Responder context.
+ * @param[in,out] rc 		Runtime context, rc->msg holds message 2 on
+ * 				success.
+ * @retval 			Ok or error code.
+ */
+enum err msg2_build(struct edhoc_responder_context *c,
+		    struct runtime_context *rc);
 
 /**
  * @brief Processes message 3. This function should by used by on the responder 

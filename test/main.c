@@ -98,6 +98,7 @@
 #define TEST_EDHOC_INITIATOR_STATIC_DH_KID_PSA_RFC9529 82
 #define TEST_EDHOC_RESPONDER_STATIC_DH_KID_PSA_RFC9529 83
 #define TEST_EPHEMERAL_DH_KEY_GEN_PSA 84
+#define T_MSG1_PROCESS_C_R_AFTER_C_I 85
 
 // if this macro is defined all tests will be executed
  #define EXECUTE_ALL_TESTS
@@ -498,6 +499,11 @@ ZTEST(uoscore_uedhoc, t_error_message_encoding)
 ZTEST(uoscore_uedhoc, t_error_message_exchange)
 {
 	skip(T_ERROR_MESSAGE_EXCHANGE, t_error_message_exchange);
+}
+
+ZTEST(uoscore_uedhoc, t_msg1_process_c_r_after_c_i)
+{
+	skip(T_MSG1_PROCESS_C_R_AFTER_C_I, t_msg1_process_c_r_after_c_i);
 }
 
 ZTEST(uoscore_uedhoc, test_edhoc_responder_error_message)

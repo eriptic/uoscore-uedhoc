@@ -138,6 +138,12 @@ void t_error_message_encoding(void);
 void t_error_message_exchange(void);
 
 /**
+ * @brief       Tests that the responder can pick C_R after message_1 is
+ *              processed, and that EAD_1 is processed before message_2.
+ */
+void t_msg1_process_c_r_after_c_i(void);
+
+/**
  * @brief       Tests that the responder sends an error message after a
  *              message_3 with a CIPHERTEXT_3 shorter than the tag.
  */
