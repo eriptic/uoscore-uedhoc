@@ -36,7 +36,7 @@ another machine, rebuild the container.
 ## Building and running the tests
 
 ```sh
-west twister -T test --integration
+west twister -T test --integration --exclude-tag hw
 ```
 
 See [test/README.md](../test/README.md) for other boards, single
@@ -47,22 +47,17 @@ the same way from inside the container.
 The ROM report is no longer part of CI. To get the flash usage of a build, run
 `west build -d <build dir> -t rom_report` in the container.
 
-## Building for a board, flashing and debugging
+## Building for the board, flashing and debugging
 
-```sh
-west build -p always -b nrf9160dk/nrf9160 -d build/test -T test/uoscore_uedhoc.default
-west flash -d build/test -r jlink
-```
-
-Infineon KIT_PSE84_AI (default runner: Infineon OpenOCD; `-r probe-rs` also
-works):
+The hardware board is the Infineon KIT_PSE84_AI (default runner: Infineon
+OpenOCD; `-r probe-rs` also works):
 
 ```sh
 west build -p always -b kit_pse84_ai/pse846gps2dbzc4a/m33 -d build/pse84 -T test/uoscore_uedhoc.default
 west flash -d build/pse84
 ```
 
-J-Link, pyOCD, Infineon OpenOCD and probe-rs are installed. The container
+pyOCD, Infineon OpenOCD and probe-rs are installed. The container
 mounts the host `/dev`, so a probe visible on the host is visible in the
 container. udev rules must be installed on the host (Linux/WSL), not in the
 container. For the KitProg3 probe of the KIT_PSE84_AI, run on the host, from
@@ -84,10 +79,11 @@ the host's network.
 
 ## Adding hardware support
 
-Only the Zephyr modules needed for the tests, the Nordic boards used by the
-samples and the Infineon KIT_PSE84_AI are fetched. To build for other boards, add the required HAL to
-`name-allowlist` in [west.yml](west.yml) and rebuild the container
-(**Dev Containers: Rebuild Container**).
+Only the Zephyr modules needed for the tests and the Infineon KIT_PSE84_AI are
+fetched. To build for other boards, add the required HAL to `name-allowlist` in
+[west.yml](west.yml), install the board's debug tools in
+[scripts/install_debuggers.sh](scripts/install_debuggers.sh) and rebuild the
+container (**Dev Containers: Rebuild Container**).
 
 ## Tool versions
 
@@ -106,7 +102,6 @@ warning when the SDK and Zephyr don't match.
 | west             | 1.5.0                       | `scripts/install_zephyr.sh`                      |
 | Ninja            | 1.13.2                      | `scripts/install_zephyr.sh`                      |
 | junit2html       | 31.1.4                      | `scripts/install_zephyr.sh`                      |
-| J-Link           | V9.86a                      | `scripts/install_debuggers.sh`                   |
 | pyOCD            | 0.46.0                      | `scripts/install_debuggers.sh`                   |
 | Infineon OpenOCD | 5.20.0 (5.20.0.5177)        | `scripts/install_debuggers.sh`                   |
 | probe-rs         | 0.32.0                      | `scripts/install_debuggers.sh`                   |

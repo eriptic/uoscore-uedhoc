@@ -73,7 +73,6 @@
 				"marus25.cortex-debug",
 				"mcu-debug.debug-tracker-vscode",
 				"luveti.kconfig",
-				"nordic-semiconductor.nrf-devicetree",
 				"ms-vscode.vscode-serial-monitor",
 				"xaver.clang-format",
 				// Live Preview: shows the HTML test report (see test/README.md)

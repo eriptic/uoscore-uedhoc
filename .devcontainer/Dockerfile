@@ -32,6 +32,6 @@ RUN /scripts/install_debuggers.sh
 
 ENV VIRTUAL_ENV=${ZEPHYR_DIR}/.venv
 ENV ZEPHYR_BASE=${ZEPHYR_DIR}/zephyr
-ENV PATH="${VIRTUAL_ENV}/bin:/opt/SEGGER/JLink:/opt/infineon/openocd/bin:/opt/probe-rs:${PATH}"
+ENV PATH="${VIRTUAL_ENV}/bin:/opt/infineon/openocd/bin:/opt/probe-rs:${PATH}"
 
 CMD ["/bin/bash"]

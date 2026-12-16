@@ -5,6 +5,8 @@
 # ./ci_scripts/stack_report_gen.sh
 # the script produces build_reports/stack_report.html
 
+# native_sim/native/64: on the 32-bit native_sim the measurement in
+# stack_watch.py fills the whole window, so it reports no real values.
 mkdir -p build_reports
 rm -rf build_reports/stack_report.html
 

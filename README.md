@@ -126,7 +126,7 @@ The tests are a Zephyr ztest application in [test/](test). Run them in the
 [dev container](.devcontainer/README.md):
 
 ```bash
-west twister -T test --integration
+west twister -T test --integration --exclude-tag hw
 ```
 
 See [test/README.md](test/README.md) for details. Coverage reports:

@@ -8,24 +8,34 @@ Run all commands from the repository root inside the dev container.
 ## Quick start
 
 ```bash
-west twister -T test --integration
+west twister -T test --integration --exclude-tag hw
 ```
 
-This command is the one CI runs. It builds and runs every configuration on
-`native_sim` and `native_sim/native/64`. See [Check the results](#check-the-results).
+This command is the one CI runs. It builds and runs the configurations on
+`native_sim` (32-bit, like the microcontrollers the library targets), without
+the ones tagged `hw`, which are meant for the hardware board. See
+[Check the results](#check-the-results).
+
+On a host without 32-bit support (e.g. arm64), use
+`-p native_sim/native/64` instead of `--integration`.
 
 ## Test configurations
 
-| Name                                 | What it tests                                        | Boards           |
-|--------------------------------------|------------------------------------------------------|------------------|
-| `uoscore_uedhoc.default`             | Default build                                        | all              |
-| `uoscore_uedhoc.vla_message_4`       | Variable-length arrays and EDHOC message 4           | all              |
-| `uoscore_uedhoc.asan`                | AddressSanitizer                                     | `native_sim` only |
-| `uoscore_uedhoc.asan.vla`            | AddressSanitizer and variable-length arrays          | `native_sim` only |
-| `uoscore_uedhoc.asan.message_4`      | AddressSanitizer and EDHOC message 4                 | `native_sim` only |
-| `uoscore_uedhoc.asan.vla_message_4`  | AddressSanitizer, variable-length arrays, message 4  | `native_sim` only |
-| `uoscore_uedhoc.asan.kid_context_16` | AddressSanitizer, `MAX_KID_CONTEXT_LEN=16`           | `native_sim` only |
-| `uoscore_uedhoc.debug`               | Debug output (build only, not run)                   | all              |
+| Name                            | What it tests                                                       | CI  | Board |
+|---------------------------------|---------------------------------------------------------------------|-----|-------|
+| `uoscore_uedhoc.default`        | Default build                                                       | yes | yes   |
+| `uoscore_uedhoc.vla_message_4`  | Variable-length arrays and EDHOC message 4 (tag `hw`)               | no  | yes   |
+| `uoscore_uedhoc.asan`           | AddressSanitizer                                                    | yes | no    |
+| `uoscore_uedhoc.asan.all`       | AddressSanitizer, variable-length arrays, message 4, `MAX_KID_CONTEXT_LEN=16` | yes | no |
+| `uoscore_uedhoc.debug`          | Debug output (build only, not run)                                  | yes | yes   |
+
+CI runs on `native_sim`; the hardware board is the Infineon KIT_PSE84_AI
+(`kit_pse84_ai/pse846gps2dbzc4a/m33`). AddressSanitizer exists only on
+`native_sim`.
+
+The options do not depend on each other in the code, so `uoscore_uedhoc.asan`
+(all off) and `uoscore_uedhoc.asan.all` (all on) test each option in both
+states.
 
 ## Run all configurations on a board
 
@@ -36,10 +46,9 @@ Pick the board with `-p`:
 west twister -T test -p native_sim/native/64
 
 # Build only, no hardware needed
-west twister -T test -p nrf9160dk/nrf9160 --build-only
+west twister -T test -p kit_pse84_ai/pse846gps2dbzc4a/m33 --build-only
 
-# Build, flash and run on a connected board
-west twister -T test -p nrf9160dk/nrf9160 --device-testing --device-serial /dev/ttyACM0
+# Build, flash and run on the connected board
 west twister -T test -p kit_pse84_ai/pse846gps2dbzc4a/m33 --device-testing --device-serial /dev/ttyACM0
 ```
 

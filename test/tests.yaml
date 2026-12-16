@@ -1,21 +1,25 @@
 # Test configurations, run by Twister. See README.md.
+#
+# CI runs every scenario except the ones tagged "hw" on native_sim:
+#   west twister -T test --integration --exclude-tag hw
+# On the hardware board, the ASAN scenarios are skipped (posix only).
 
 common:
   tags: [uoscore, uedhoc]
   platform_allow:
     - native_sim
-    - native_sim/native/64
-    - nrf52840dk/nrf52840
-    - nrf9160dk/nrf9160
+    - native_sim/native/64  # for hosts without 32-bit support (e.g. arm64)
     - kit_pse84_ai/pse846gps2dbzc4a/m33
-  integration_platforms:  # the boards CI uses (--integration)
+  integration_platforms:  # the board CI uses (--integration)
     - native_sim
-    - native_sim/native/64
 
 tests:
   uoscore_uedhoc.default: {}
 
+  # Covered in CI by uoscore_uedhoc.asan.all; on the board it is the only
+  # run with these options.
   uoscore_uedhoc.vla_message_4:
+    tags: hw
     extra_configs:
       - CONFIG_UOSCORE_UEDHOC_VLA=y
       - CONFIG_UEDHOC_MESSAGE_4=y
@@ -26,34 +30,19 @@ tests:
     extra_configs:
       - CONFIG_ASAN=y
 
-  uoscore_uedhoc.asan.vla:
-    arch_allow: posix
-    extra_configs:
-      - CONFIG_ASAN=y
-      - CONFIG_UOSCORE_UEDHOC_VLA=y
-
-  uoscore_uedhoc.asan.message_4:
-    arch_allow: posix
-    extra_configs:
-      - CONFIG_ASAN=y
-      - CONFIG_UEDHOC_MESSAGE_4=y
-
-  uoscore_uedhoc.asan.vla_message_4:
-    arch_allow: posix
-    extra_configs:
-      - CONFIG_ASAN=y
-      - CONFIG_UOSCORE_UEDHOC_VLA=y
-      - CONFIG_UEDHOC_MESSAGE_4=y
-
-  # ID Context of 16 bytes (RFC 8613 Appendix B.2). MAX_KID_CONTEXT_LEN is a
-  # header default without a Kconfig symbol; EXTRA_CFLAGS applies it to the
-  # library and the tests.
-  uoscore_uedhoc.asan.kid_context_16:
+  # All non-default options together. They do not depend on each other in
+  # the code, so one run with all of them and one without (uoscore_uedhoc.asan)
+  # test each option in both states. MAX_KID_CONTEXT_LEN is a header default
+  # without a Kconfig symbol; EXTRA_CFLAGS applies it to the library and the
+  # tests (ID Context of 16 bytes, RFC 8613 Appendix B.2).
+  uoscore_uedhoc.asan.all:
     arch_allow: posix
     extra_args:
       - EXTRA_CFLAGS=-DMAX_KID_CONTEXT_LEN=16
     extra_configs:
       - CONFIG_ASAN=y
+      - CONFIG_UOSCORE_UEDHOC_VLA=y
+      - CONFIG_UEDHOC_MESSAGE_4=y
 
   # Debug output (overlay-debug.conf) is only built, never run.
   uoscore_uedhoc.debug:

@@ -31,7 +31,7 @@ Run these commands from the repository root:
 bash test/ci_scripts/test_library_standalone.sh
 
 # Zephyr tests, all configurations in test/tests.yaml
-west twister -T test --integration
+west twister -T test --integration --exclude-tag hw
 
 # Linux samples
 bash test/ci_scripts/test_samples.sh

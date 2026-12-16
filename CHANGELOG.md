@@ -115,8 +115,10 @@ version tags.
   named configuration options and `CMakePresets.json` with the presets
   `default` and `ci`.
 - Twister test scenarios in `test/tests.yaml`. CI runs them with
-  `west twister -T test --integration`: eight scenarios on `native_sim` and
-  `native_sim/native/64` (`uoscore_uedhoc.debug` is built only).
+  `west twister -T test --integration --exclude-tag hw` on `native_sim`
+  (32-bit): `default`, `asan`, `asan.all` (VLA, message_4 and
+  `MAX_KID_CONTEXT_LEN=16` together) and the build-only `debug`. The hardware
+  board, KIT_PSE84_AI, also runs `vla_message_4` (tag `hw`).
 - `test/overlay-debug.conf`: turns on the debug output of the library and the
   tests for development, e.g.
   `west build ... -- -DEXTRA_CONF_FILE=overlay-debug.conf`.
@@ -162,8 +164,8 @@ version tags.
 - Dev container and tests: support for the Infineon KIT_PSE84_AI
   (`kit_pse84_ai/pse846gps2dbzc4a/m33`). The container fetches the
   `hal_infineon` and `mcuboot` (imgtool, signs the image) modules and installs
-  Infineon OpenOCD 5.20.0 and probe-rs 0.32.0. The board is in
-  `platform_allow` of `test/tests.yaml`; CI still runs on `native_sim` only.
+  Infineon OpenOCD 5.20.0 and probe-rs 0.32.0. It is the only hardware board
+  in `platform_allow` of `test/tests.yaml`; CI runs on `native_sim` only.
 - The Zephyr tests use Zephyr's zcbor and Mbed TLS 4 / TF-PSA-Crypto modules
   instead of `externals/`; only compact25519 is still built from
   `externals/compact25519`, now by the Zephyr module itself. The dev container
@@ -192,6 +194,10 @@ version tags.
   instead.
 - `.devcontainer/scripts/install_zephyr_sdk.sh`; the SDK comes from the base
   image.
+- Nordic boards: `nrf52840dk/nrf52840` and `nrf9160dk/nrf9160` are no longer
+  test boards, and the dev container no longer fetches `hal_nordic` and
+  `segger` or installs SEGGER J-Link. Add them back as described in
+  `.devcontainer/README.md` ("Adding hardware support") to build for them.
 - TinyCrypt support: the `TINYCRYPT` code in `src/common/crypto_wrapper.c`,
   the `externals/tinycrypt` submodule and the `uoscore_uedhoc.tinycrypt` test
   scenario, with the files only it used (`test/overlay-external-deps.conf`,

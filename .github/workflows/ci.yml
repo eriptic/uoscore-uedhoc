@@ -103,7 +103,8 @@ jobs:
       - name: Build Linux samples
         run: bash test/ci_scripts/test_samples.sh
 
-  # Every configuration in test/tests.yaml on its CI boards
+  # The configurations in test/tests.yaml on native_sim, without the ones
+  # tagged "hw" (for the hardware board only)
   tests:
     name: Tests (Twister)
     needs: [config, zephyr-workspace]
@@ -120,7 +121,7 @@ jobs:
           cache-key: ${{ needs.config.outputs.cache-key }}
 
       - name: Run tests
-        run: west twister -T test --integration --outdir twister-out --inline-logs
+        run: west twister -T test --integration --exclude-tag hw --outdir twister-out --inline-logs
 
       - name: Collect the static libraries of the default configuration
         if: always()
