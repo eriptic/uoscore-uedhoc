@@ -14,6 +14,7 @@
 #include <zephyr/ztest.h>
 
 #include <edhoc.h>
+#include "edhoc_internal.h"
 
 #include "common/byte_array.h"
 #include "common/crypto_wrapper.h"
@@ -211,4 +212,87 @@ void t_error_message_exchange(void)
 					  rx_stub, ead_stub),
 		      error_message_received, "error message not detected");
 	zassert_equal(small.len, 0, "error message length");
+}
+
+/* Runs msg1_process() on a message_1 for a responder that supports
+ * suites_r. */
+static enum err message_1_process(const uint8_t *msg, uint32_t msg_len,
+				  const uint8_t *suites_r,
+				  uint32_t suites_r_len,
+				  struct runtime_context *rc)
+{
+	uint8_t c_i_buf[4];
+	struct byte_array c_i = BYTE_ARRAY_INIT(c_i_buf, sizeof(c_i_buf));
+	struct edhoc_responder_context c;
+
+	memset(&c, 0, sizeof(c));
+	c.suites_r.ptr = (uint8_t *)suites_r;
+	c.suites_r.len = suites_r_len;
+	runtime_context_init(rc);
+	memcpy(rc->msg_buf, msg, msg_len);
+	rc->msg.len = msg_len;
+	return msg1_process(&c, rc, &c_i);
+}
+
+void t_error_message_downgrade(void)
+{
+	static struct runtime_context rc;
+	uint8_t msg[128];
+	uint8_t err_buf[16];
+	uint32_t len;
+	struct byte_array err_msg = BYTE_ARRAY_INIT(err_buf, sizeof(err_buf));
+
+	/* SUITES_I [2, 3]: suite 3 is selected, but the responder supports
+	 * suite 2, which the initiator prefers (RFC 9528 Section 5.2.3) */
+	len = message_1_build(msg, ARRAY(0x82, 0x02, 0x03), 3, 32, ARRAY(0x00),
+			      1, NULL, 0);
+	zassert_equal(responder_run(msg, len, ARRAY(0x02, 0x03), 2, &err_msg,
+				    ead_stub),
+		      error_message_sent, "downgrade accepted");
+	zassert_equal(tx_cnt, 1, "error message not sent");
+	zassert_equal(tx_msg_len, 4, "error message length");
+	zassert_mem_equal__(tx_msg, ARRAY(0x02, 0x82, 0x02, 0x03), 4,
+			    "error message");
+
+	/* a responder that supports only suite 3 accepts it */
+	zassert_equal(message_1_process(msg, len, ARRAY(0x03), 1, &rc), ok,
+		      "suite 3 refused");
+	zassert_equal(rc.suite.suite_label, 3, "selected suite");
+
+	/* SUITES_I [6, 2]: suite 6 is not supported, suite 2 is selected */
+	len = message_1_build(msg, ARRAY(0x82, 0x06, 0x02), 3, 32, ARRAY(0x00),
+			      1, NULL, 0);
+	zassert_equal(message_1_process(msg, len, ARRAY(0x02, 0x03), 2, &rc),
+		      ok, "suite 2 refused");
+	zassert_equal(rc.suite.suite_label, 2, "selected suite");
+
+	/* SUITES_I [6, 5, 2]: more suites than SUITES_I_SIZE in the tests */
+	len = message_1_build(msg, ARRAY(0x83, 0x06, 0x05, 0x02), 4, 32,
+			      ARRAY(0x00), 1, NULL, 0);
+	zassert_equal(message_1_process(msg, len, ARRAY(0x02), 1, &rc), ok,
+		      "suite 2 refused");
+	zassert_equal(rc.suite.suite_label, 2, "selected suite");
+
+	/* SUITES_I [2, 258]: suite 258 is not supported */
+	len = message_1_build(msg, ARRAY(0x82, 0x02, 0x19, 0x01, 0x02), 5, 32,
+			      ARRAY(0x00), 1, NULL, 0);
+	zassert_equal(message_1_process(msg, len, ARRAY(0x02), 1, &rc),
+		      error_message_sent, "suite 258 accepted");
+
+	/* a selected suite with a G_X larger than G_X_SIZE gets SUITES_R */
+	len = message_1_build(msg, ARRAY(0x03), 1, 65, ARRAY(0x00), 1, NULL, 0);
+	err_msg.len = sizeof(err_buf);
+	zassert_equal(responder_run(msg, len, ARRAY(0x02), 1, &err_msg,
+				    ead_stub),
+		      error_message_sent, "large G_X");
+	zassert_equal(tx_cnt, 1, "error message not sent");
+	zassert_equal(tx_msg_len, 2, "error message length");
+	zassert_mem_equal__(tx_msg, ARRAY(0x02, 0x02), 2, "error message");
+
+	/* a malformed message_1 is not reported as a wrong suite */
+	len = message_1_build(msg, ARRAY(0x82, 0x02, 0x03), 3, 32, ARRAY(0x41),
+			      1, NULL, 0);
+	zassert_not_equal(message_1_process(msg, len, ARRAY(0x02, 0x03), 2,
+					    &rc),
+			  error_message_sent, "malformed C_I");
 }

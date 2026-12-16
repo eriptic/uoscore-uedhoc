@@ -88,6 +88,12 @@ version tags.
 - edhoc: add length checks to the built-in X.509 parser ([#87]).
 - edhoc: the responder checks that it supports the selected cipher suite
   ([#87]).
+- EDHOC: the responder refuses the selected cipher suite with error code 2 if
+  it supports a suite the initiator lists before it (RFC 9528 Section 5.2.3).
+  A suite above 255 in SUITES_I is no longer read as its low byte, and
+  SUITES_I is no longer limited to `SUITES_I_SIZE` on the responder. An
+  unsupported suite with a G_X larger than `G_X_SIZE` now also gets error
+  code 2 instead of error code 1, so the initiator can retry.
 - EDHOC: `edhoc_responder_run()` passes EAD_1 to `ead_process` before message_2
   is created (RFC 9528 Section 5.2.3). It was created first and dropped if
   EAD_1 was refused.

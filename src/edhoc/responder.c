@@ -44,21 +44,64 @@
 #define CBOR_BSTR_TYPE_MAX_VALUE (0x57)
 
 /**
+ * @brief   			Selects the cipher suite, RFC 9528 Section 5.2.3.
+ * 				The selected suite is the last one in SUITES_I.
+ * 				It is refused if the responder doesn't support
+ * 				it or supports a suite listed before it.
+ * @param[in] suites_i 		SUITES_I.
+ * @param count 		The number of suites in SUITES_I.
+ * @param[in] suites_r 		The cipher suites of the responder.
+ * @param[out] selected 	The selected suite.
+ * @retval 			Ok, or error_message_sent if the suite is
+ * 				refused.
+ */
+static inline enum err suite_select(const int32_t *suites_i, uint32_t count,
+				    const struct byte_array *suites_r,
+				    uint8_t *selected)
+{
+	for (uint32_t i = 0; i < count; i++) {
+		bool supported = false;
+
+		for (uint32_t j = 0; j < suites_r->len; j++) {
+			if (suites_i[i] == (int32_t)suites_r->ptr[j]) {
+				supported = true;
+				break;
+			}
+		}
+		if (supported) {
+			if (i != count - 1) {
+				/*a suite preferred by the initiator is
+				supported, the selected one is a downgrade*/
+				return error_message_sent;
+			}
+			*selected = (uint8_t)suites_i[i];
+			PRINTF("Suite %d will be used in this EDHOC run.\n",
+			       *selected);
+			return ok;
+		}
+	}
+	return error_message_sent;
+}
+
+/**
  * @brief   			Parses message 1.
  * @param[in] msg1 		Message 1.
+ * @param[in] suites_r 		The cipher suites of the responder.
  * @param[out] method 		EDHOC method.
- * @param[out] suites_i 	Cipher suites suported by the initiator
+ * @param[out] suite 		The selected cipher suite.
  * @param[out] g_x 		Public ephemeral key of the initiator.
  * @param[out] c_i 		Connection identifier of the initiator.
  * @param[out] ead1 		External authorized data 1.
- * @retval 			Ok or error code.
+ * @retval 			Ok, error_message_sent if the selected cipher
+ * 				suite is refused, or another error code.
  */
 static inline enum err
-msg1_parse(struct byte_array *msg1, enum method_type *method,
-	   struct byte_array *suites_i, struct byte_array *g_x,
+msg1_parse(struct byte_array *msg1, const struct byte_array *suites_r,
+	   enum method_type *method, uint8_t *suite, struct byte_array *g_x,
 	   struct byte_array *c_i, struct byte_array *ead1)
 {
-	uint32_t i;
+	const int32_t *suites_i;
+	uint32_t suites_i_len;
 	struct message_1 m;
 	size_t decode_len = 0;
 
@@ -76,30 +119,17 @@ msg1_parse(struct byte_array *msg1, enum method_type *method,
 	/*SUITES_I*/
 	if (m.message_1_SUITES_I_choice == message_1_SUITES_I_int_c) {
 		/*the initiator supports only one suite*/
-		suites_i->ptr[0] = (uint8_t)m.message_1_SUITES_I_int;
-		suites_i->len = 1;
+		suites_i = &m.message_1_SUITES_I_int;
+		suites_i_len = 1;
 	} else {
 		if (0 == m.SUITES_I_suite_l_suite_count) {
 			return suites_i_list_empty;
 		}
 
 		/*the initiator supports more than one suite*/
-		if (m.SUITES_I_suite_l_suite_count > suites_i->len) {
-			return suites_i_list_to_long;
-		}
-
-		for (i = 0; i < m.SUITES_I_suite_l_suite_count; i++) {
-			suites_i->ptr[i] = (uint8_t)m.SUITES_I_suite_l_suite[i];
-		}
-		suites_i->len = (uint32_t)m.SUITES_I_suite_l_suite_count;
+		suites_i = m.SUITES_I_suite_l_suite;
+		suites_i_len = (uint32_t)m.SUITES_I_suite_l_suite_count;
 	}
-	PRINT_ARRAY("msg1 SUITES_I", suites_i->ptr, suites_i->len);
-
-	/*G_X*/
-	TRY(_memcpy_s(g_x->ptr, g_x->len, m.message_1_G_X.value,
-		      (uint32_t)m.message_1_G_X.len));
-	g_x->len = (uint32_t)m.message_1_G_X.len;
-	PRINT_ARRAY("msg1 G_X", g_x->ptr, g_x->len);
 
 	/*C_I*/
 	if (m.message_1_C_I_choice == message_1_C_I_int_c) {
@@ -129,28 +159,19 @@ msg1_parse(struct byte_array *msg1, enum method_type *method,
 		ead1->len = 0;
 	}
 	PRINT_ARRAY("msg1 ead_1", ead1->ptr, ead1->len);
-	return ok;
-}
 
-/**
- * @brief   			Checks if the selected cipher suite 
- * 				(the first in the list received from the 
- * 				initiator) is supported.
- * @param selected 		The selected suite.
- * @param[in] suites_r 		The list of suported cipher suites.
- * @retval  			True if supported.
- */
-static inline bool selected_suite_is_supported(uint8_t selected,
-					       struct byte_array *suites_r)
-{
-	for (uint32_t i = 0; i < suites_r->len; i++) {
-		if (suites_r->ptr[i] == selected) {
-			PRINTF("Suite %d will be used in this EDHOC run.\n",
-			       selected);
-			return true;
-		}
-	}
-	return false;
+	/*checked after the format checks, but before G_X is copied: the size
+	of G_X depends on the suite, so an initiator that selected a suite
+	with a larger G_X gets SUITES_R and can retry*/
+	TRY(suite_select(suites_i, suites_i_len, suites_r, suite));
+
+	/*G_X*/
+	TRY(_memcpy_s(g_x->ptr, g_x->len, m.message_1_G_X.value,
+		      (uint32_t)m.message_1_G_X.len));
+	g_x->len = (uint32_t)m.message_1_G_X.len;
+	PRINT_ARRAY("msg1 G_X", g_x->ptr, g_x->len);
+
+	return ok;
 }
 
 /**
@@ -185,21 +206,15 @@ enum err msg1_process(struct edhoc_responder_context *c,
 	PRINT_ARRAY("message_1 (CBOR Sequence)", rc->msg.ptr, rc->msg.len);
 
 	enum method_type method = INITIATOR_SK_RESPONDER_SK;
-	BYTE_ARRAY_NEW(suites_i, SUITES_I_SIZE, SUITES_I_SIZE);
+	uint8_t suite = 0;
 
 	rc->g_x.ptr = rc->g_x_buf;
 	rc->g_x.len = sizeof(rc->g_x_buf);
-	TRY(msg1_parse(&rc->msg, &method, &suites_i, &rc->g_x, c_i, &rc->ead));
-
-	// TODO this may be a vulnerability in case suites_i.len is zero
-	if (!(selected_suite_is_supported(suites_i.ptr[suites_i.len - 1],
-					  &c->suites_r))) {
-		return error_message_sent;
-	}
+	TRY(msg1_parse(&rc->msg, &c->suites_r, &method, &suite, &rc->g_x, c_i,
+		       &rc->ead));
 
 	/*get cipher suite*/
-	TRY(get_suite((enum suite_label)suites_i.ptr[suites_i.len - 1],
-		      &rc->suite));
+	TRY(get_suite((enum suite_label)suite, &rc->suite));
 
 	authentication_type_get(method, &rc->static_dh_i, &rc->static_dh_r);
 
