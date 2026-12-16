@@ -100,8 +100,8 @@ static int find_pk_cb(void *void_ppk, int tag, unsigned char *start, size_t len)
 #define EXPECTO_TAG(tag, cursor, len)                                          \
 	if (cursor >= end || *cursor != tag) {                                 \
 		rv = wrong_parameter;                                          \
-		PRINTF(RED                                                     \
-		       "Runtime error: expected %s tag at %s:%d\n\n" RESET,    \
+		PRINTF(PRINT_UTIL_RED "Runtime error: expected %s tag at "     \
+		       "%s:%d\n\n" PRINT_UTIL_RESET,                           \
 		       #tag, __FILE__, __LINE__);                              \
 		break;                                                         \
 	} else {                                                               \

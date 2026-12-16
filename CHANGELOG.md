@@ -204,6 +204,10 @@ version tags.
   measures stack usage with `test/ci_scripts/stack_report_gen.sh`.
 
 ### Fixed
+- `include/common/print_util.h` no longer defines the macros `RED` and `RESET`
+  with `DEBUG_PRINT`. They broke the build together with headers that use
+  these names, e.g. the Infineon HAL of the KIT_PSE84_AI. The macros are now
+  `PRINT_UTIL_RED` and `PRINT_UTIL_RESET`.
 - EDHOC: a static DH public key given as an uncompressed P-256 point (65
   bytes) in `other_party_cred.g` is now used as its x-coordinate. It was
   converted to a 33-byte compressed point, which the TinyCrypt backend misread

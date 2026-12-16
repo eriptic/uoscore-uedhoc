@@ -46,16 +46,17 @@ void handle_external_runtime_error(int error_code, const char *file_name,
 				   const int line);
 
 #ifdef DEBUG_PRINT
-#define RED "\x1B[31m"
-#define RESET "\033[0m"
+#define PRINT_UTIL_RED "\x1B[31m"
+#define PRINT_UTIL_RESET "\033[0m"
 static const char transport_deinit_message[] = {
-	RESET "Transport deinitialized at %s:%d\n\n"
+	PRINT_UTIL_RESET "Transport deinitialized at %s:%d\n\n"
 };
 static const char runtime_error_message[] = {
-	RED "Runtime error: code %d at %s:%d\n\n" RESET
+	PRINT_UTIL_RED "Runtime error: code %d at %s:%d\n\n" PRINT_UTIL_RESET
 };
 static const char external_runtime_error_message[] = {
-	RED "External lib runtime error: code %d at %s:%d\n\n" RESET
+	PRINT_UTIL_RED
+	"External lib runtime error: code %d at %s:%d\n\n" PRINT_UTIL_RESET
 };
 
 #define PRINT_ARRAY(msg, a, a_len)                                             \
