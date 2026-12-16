@@ -106,6 +106,11 @@ version tags.
   Sender and Recipient Keys are then derived into volatile PSA keys, so no
   key bytes are held in RAM. New `oscore_context_deinit()` releases them.
   See `docs/usage.md` for the PSA configuration it needs ([#98]).
+- EDHOC: the private ECDH keys (X, Y, I, R) can be given as PSA key IDs, so
+  they never leave the PSA key store (Mbed TLS, P-256 only). Leave the raw
+  key empty and set `x_key_id`, `y_key_id`, `i_key_id` or `r_key_id`. New
+  `ephemeral_dh_key_gen_psa()` generates the ephemeral key pair in PSA
+  ([#115]).
 - OSCORE: `MAX_KID_CONTEXT_LEN` (default 8) can be set at build time, e.g. to
   16 for the ID Context of RFC 8613 Appendix B.2
   (`UOSCORE_UEDHOC_MAX_KID_CONTEXT_LEN` in CMake). `MAX_INFO_LEN` follows it.
@@ -403,3 +408,4 @@ version tags.
 [#106]: https://github.com/eriptic/uoscore-uedhoc/pull/106
 [#98]: https://github.com/eriptic/uoscore-uedhoc/pull/98
 [#41]: https://github.com/eriptic/uoscore-uedhoc/issues/41
+[#115]: https://github.com/eriptic/uoscore-uedhoc/pull/115
