@@ -122,11 +122,7 @@ msg1_parse(struct byte_array *msg1, const struct byte_array *suites_r,
 		suites_i = &m.message_1_SUITES_I_int;
 		suites_i_len = 1;
 	} else {
-		if (0 == m.SUITES_I_suite_l_suite_count) {
-			return suites_i_list_empty;
-		}
-
-		/*the initiator supports more than one suite*/
+		/*the initiator supports 2 to 10 suites, checked by the decoder*/
 		suites_i = m.SUITES_I_suite_l_suite;
 		suites_i_len = (uint32_t)m.SUITES_I_suite_l_suite_count;
 	}

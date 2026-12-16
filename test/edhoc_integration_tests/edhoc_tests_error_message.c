@@ -279,6 +279,18 @@ void t_error_message_downgrade(void)
 	zassert_equal(message_1_process(msg, len, ARRAY(0x02), 1, &rc),
 		      error_message_sent, "suite 258 accepted");
 
+	/* the decoder refuses an empty SUITES_I list and one with more than
+	 * 10 suites, before the suite is checked */
+	len = message_1_build(msg, ARRAY(0x80), 1, 32, ARRAY(0x00), 1, NULL, 0);
+	zassert_equal(message_1_process(msg, len, ARRAY(0x02), 1, &rc),
+		      unexpected_result_from_ext_lib, "empty SUITES_I");
+	len = message_1_build(msg,
+			      ARRAY(0x8b, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06,
+				    0x06, 0x06, 0x06, 0x06, 0x02),
+			      12, 32, ARRAY(0x00), 1, NULL, 0);
+	zassert_equal(message_1_process(msg, len, ARRAY(0x02), 1, &rc),
+		      unexpected_result_from_ext_lib, "11 suites in SUITES_I");
+
 	/* a selected suite with a G_X larger than G_X_SIZE gets SUITES_R */
 	len = message_1_build(msg, ARRAY(0x03), 1, 65, ARRAY(0x00), 1, NULL, 0);
 	err_msg.len = sizeof(err_buf);
