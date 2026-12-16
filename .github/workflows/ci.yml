@@ -13,7 +13,7 @@ on:
 # SDK and the host tools for native_sim (.devcontainer/Dockerfile, FROM line).
 # Everything is built for native_sim, so no cross toolchain is needed.
 #
-#   config ──> zephyr-workspace ──> tests, zephyr-samples, stack-report, coverage ──> deploy
+#   config ──> zephyr-workspace ──> tests, zephyr-samples, coverage ──> deploy
 #         └──> library
 
 jobs:
@@ -162,32 +162,6 @@ jobs:
 
       - name: Build and run Zephyr samples
         run: bash test/ci_scripts/test_zephyr_samples.sh
-
-  stack-report:
-    name: Stack report
-    needs: [config, zephyr-workspace]
-    runs-on: ubuntu-latest
-    container: ${{ needs.config.outputs.image }}
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-        with:
-          submodules: true
-
-      - uses: ./.github/actions/zephyr-workspace
-        with:
-          cache-key: ${{ needs.config.outputs.cache-key }}
-          packages: gdb python3-tabulate
-
-      - name: Generate stack report
-        working-directory: test
-        run: bash ci_scripts/stack_report_gen.sh
-
-      - name: Upload stack report
-        uses: actions/upload-artifact@v4
-        with:
-          name: stack-report
-          path: test/build_reports/stack_report.html
 
   coverage:
     name: Test coverage

@@ -196,7 +196,7 @@ version tags.
   image.
 - Nordic boards: `nrf52840dk/nrf52840` and `nrf9160dk/nrf9160` are no longer
   test boards, and the dev container no longer fetches `hal_nordic` and
-  `segger` or installs SEGGER J-Link. Add them back as described in
+  `segger`. Add them back as described in
   `.devcontainer/README.md` ("Adding hardware support") to build for them.
 - TinyCrypt support: the `TINYCRYPT` code in `src/common/crypto_wrapper.c`,
   the `externals/tinycrypt` submodule and the `uoscore_uedhoc.tinycrypt` test
@@ -206,8 +206,12 @@ version tags.
   longer built with current Zephyr, and `scripts/ble_connect.sh`. See
   `samples/zephyr_edhoc_oscore`.
 - test: `MEASURE_LATENCY_ON` and `REPORT_STACK_USAGE`, the OSCORE latency test
-  (`t800`) and `test/latency.h`. They were disabled and not built by CI. CI
-  measures stack usage with `test/ci_scripts/stack_report_gen.sh`.
+  (`t800`) and `test/latency.h`. They were disabled and not built by CI.
+- The stack report (`test/ci_scripts/stack_report_gen.sh`, `stack_watch.py`)
+  and its CI artifact. It measured x86 code on `native_sim`, its values for
+  the EDHOC functions were cut off at the measurement window, and on 32-bit
+  `native_sim` it measured nothing. Measure stack usage on the target with
+  Zephyr's thread analyzer (`CONFIG_THREAD_ANALYZER`) instead.
 
 ### Fixed
 - `include/common/print_util.h` no longer defines the macros `RED` and `RESET`

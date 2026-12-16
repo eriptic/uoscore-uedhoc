@@ -41,7 +41,7 @@ west twister -T test --integration --exclude-tag hw
 
 See [test/README.md](../test/README.md) for other boards, single
 configurations and debug output. The CI scripts in `test/ci_scripts/`
-(standalone library check, Linux and Zephyr samples, stack report) can be run
+(standalone library check, Linux and Zephyr samples) can be run
 the same way from inside the container.
 
 The ROM report is no longer part of CI. To get the flash usage of a build, run
@@ -57,7 +57,10 @@ west build -p always -b kit_pse84_ai/pse846gps2dbzc4a/m33 -d build/pse84 -T test
 west flash -d build/pse84
 ```
 
-pyOCD, Infineon OpenOCD and probe-rs are installed. The container
+J-Link, pyOCD, Infineon OpenOCD and probe-rs are installed. Zephyr's files
+for the KIT_PSE84_AI define only the `openocd` and `probe-rs` runners, so with
+a J-Link probe use the J-Link tools directly (e.g. `JLinkExe`,
+`JLinkGDBServerCLExe`). The container
 mounts the host `/dev`, so a probe visible on the host is visible in the
 container. udev rules must be installed on the host (Linux/WSL), not in the
 container. For the KitProg3 probe of the KIT_PSE84_AI, run on the host, from
@@ -102,6 +105,7 @@ warning when the SDK and Zephyr don't match.
 | west             | 1.5.0                       | `scripts/install_zephyr.sh`                      |
 | Ninja            | 1.13.2                      | `scripts/install_zephyr.sh`                      |
 | junit2html       | 31.1.4                      | `scripts/install_zephyr.sh`                      |
+| J-Link           | V9.86a                      | `scripts/install_debuggers.sh`                   |
 | pyOCD            | 0.46.0                      | `scripts/install_debuggers.sh`                   |
 | Infineon OpenOCD | 5.20.0 (5.20.0.5177)        | `scripts/install_debuggers.sh`                   |
 | probe-rs         | 0.32.0                      | `scripts/install_debuggers.sh`                   |
