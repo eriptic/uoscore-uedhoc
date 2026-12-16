@@ -119,8 +119,8 @@ add_library(uoscore-uedhoc STATIC ${_sources})
 add_library(uoscore-uedhoc::uoscore-uedhoc ALIAS uoscore-uedhoc)
 
 # The header set lists the public API headers. Its base directory include/
-# becomes the PUBLIC include directory (all of include/ is reachable until the
-# internal headers move out, see CMAKE_TUTORIAL.md section 3.5). With
+# becomes the PUBLIC include directory. All of include/ is reachable by
+# consumers until the internal headers move to a directory of their own. With
 # CMAKE_VERIFY_INTERFACE_HEADER_SETS=ON (CI presets), the target
 # all_verify_interface_header_sets checks that each API header is
 # self-contained: for every header it compiles a generated .c file that
@@ -144,8 +144,7 @@ set_target_properties(uoscore-uedhoc PROPERTIES
   C_EXTENSIONS OFF)
 
 # Macros used by headers in include/ are PUBLIC, so that consumers compile the
-# headers with the same values as the library. Today all of include/ is
-# reachable by consumers; see CMAKE_TUTORIAL.md, section 3.
+# headers with the same values as the library.
 foreach(flag IN ITEMS DEBUG_PRINT VLA)
   if(UOSCORE_UEDHOC_${flag})
     target_compile_definitions(uoscore-uedhoc PUBLIC ${flag})

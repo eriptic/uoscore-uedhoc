@@ -371,8 +371,8 @@ version tags.
 - samples: fix linker errors in the Linux OSCORE server ([#74]).
 - CI: fix `No module named jsonschema` ([#84]).
 
-[Unreleased]: https://github.com/eriptic/uoscore-uedhoc/compare/v3.1.1...HEAD
-[3.1.1]: https://github.com/eriptic/uoscore-uedhoc/compare/v3.1.0...v3.1.1
+[Unreleased]: https://github.com/eriptic/uoscore-uedhoc/compare/v3.2.0...HEAD
+[3.2.0]: https://github.com/eriptic/uoscore-uedhoc/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/eriptic/uoscore-uedhoc/compare/v3.0.5...v3.1.0
 [#70]: https://github.com/eriptic/uoscore-uedhoc/pull/70
 [#71]: https://github.com/eriptic/uoscore-uedhoc/pull/71
