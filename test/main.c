@@ -100,6 +100,7 @@
 #define TEST_EPHEMERAL_DH_KEY_GEN_PSA 84
 #define T_MSG1_PROCESS_C_R_AFTER_C_I 85
 #define T_ERROR_MESSAGE_DOWNGRADE 86
+#define T_MSG1_GEN_SUITES_I_LEN 87
 
 // if this macro is defined all tests will be executed
  #define EXECUTE_ALL_TESTS
@@ -505,6 +506,11 @@ ZTEST(uoscore_uedhoc, t_error_message_exchange)
 ZTEST(uoscore_uedhoc, t_error_message_downgrade)
 {
 	skip(T_ERROR_MESSAGE_DOWNGRADE, t_error_message_downgrade);
+}
+
+ZTEST(uoscore_uedhoc, t_msg1_gen_suites_i_len)
+{
+	skip(T_MSG1_GEN_SUITES_I_LEN, t_msg1_gen_suites_i_len);
 }
 
 ZTEST(uoscore_uedhoc, t_msg1_process_c_r_after_c_i)

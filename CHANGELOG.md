@@ -94,6 +94,10 @@ version tags.
   SUITES_I is no longer limited to `SUITES_I_SIZE` on the responder. An
   unsupported suite with a G_X larger than `G_X_SIZE` now also gets error
   code 2 instead of error code 1, so the initiator can retry.
+- EDHOC: the initiator refuses an empty `suites_i` with `suites_i_list_empty`
+  and one with more than 10 suites with `suites_i_list_to_long`. It wrote past
+  a stack buffer for more than 10 suites, and read out of bounds for an empty
+  one.
 - EDHOC: `edhoc_responder_run()` passes EAD_1 to `ead_process` before message_2
   is created (RFC 9528 Section 5.2.3). It was created first and dropped if
   EAD_1 was refused.

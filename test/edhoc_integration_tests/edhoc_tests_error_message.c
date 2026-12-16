@@ -308,3 +308,33 @@ void t_error_message_downgrade(void)
 					    &rc),
 			  error_message_sent, "malformed C_I");
 }
+
+void t_msg1_gen_suites_i_len(void)
+{
+	static struct runtime_context rc;
+	uint8_t suites[11] = { 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2 };
+	uint8_t g_x[32] = { 0 };
+	uint8_t c_i = 0x37;
+	struct edhoc_initiator_context c;
+
+	memset(&c, 0, sizeof(c));
+	c.c_i.ptr = &c_i;
+	c.c_i.len = 1;
+	c.g_x.ptr = g_x;
+	c.g_x.len = sizeof(g_x);
+	c.suites_i.ptr = suites;
+
+	c.suites_i.len = 0;
+	runtime_context_init(&rc);
+	zassert_equal(msg1_gen(&c, &rc), suites_i_list_empty, "empty SUITES_I");
+
+	c.suites_i.len = 11;
+	runtime_context_init(&rc);
+	zassert_equal(msg1_gen(&c, &rc), suites_i_list_to_long,
+		      "11 suites in SUITES_I");
+
+	c.suites_i.len = 10;
+	runtime_context_init(&rc);
+	zassert_equal(msg1_gen(&c, &rc), ok, "10 suites in SUITES_I");
+	zassert_equal(rc.msg.ptr[1], 0x8a, "SUITES_I is not a list of 10");
+}
