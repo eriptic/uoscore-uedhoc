@@ -34,15 +34,20 @@ The messages travel over UDP port 5683.
 ## Run on native_sim
 
 On `native_sim` the apps use the host's sockets (native sim offloaded
-sockets, see `boards/native_sim.conf`), so they talk over the host's loopback
+sockets, see `boards/native_sim*.conf`), so they talk over the host's loopback
 interface. No BLE, TAP device or root rights are needed.
 
 Build both apps, from the repository root:
 
 ```bash
-west build -b native_sim -d build/zephyr_responder samples/zephyr_edhoc_oscore/responder_server
-west build -b native_sim -d build/zephyr_initiator samples/zephyr_edhoc_oscore/initiator_client
+west build -b native_sim/native/64 -d build/zephyr_responder samples/zephyr_edhoc_oscore/responder_server
+west build -b native_sim/native/64 -d build/zephyr_initiator samples/zephyr_edhoc_oscore/initiator_client
 ```
+
+The 32-bit `native_sim` works as well, but not in a container whose seccomp
+profile blocks the 32-bit `socketcall` system call (some Docker versions, see
+[actions/runner-images#14790](https://github.com/actions/runner-images/issues/14790)):
+`socket()` then fails with error 38 (`ENOSYS`).
 
 Start the responder in one terminal and the initiator in another:
 

@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 #
-# Builds the Zephyr EDHOC + OSCORE samples for native_sim and runs them
+# Builds the Zephyr EDHOC + OSCORE samples for native_sim (64-bit) and runs them
 # against each other over the host's loopback interface: the responder
 # (server) in the background, then the initiator (client). Fails unless EDHOC
 # completes and an OSCORE request gets its response.
@@ -16,9 +16,14 @@ ROOT_DIR="$SCRIPT_DIR/../.."
 SAMPLES_DIR="$ROOT_DIR/samples/zephyr_edhoc_oscore"
 BUILD_DIR="${1:-$ROOT_DIR/build/zephyr_samples}"
 
+# 64-bit: 32-bit glibc opens sockets with the socketcall system call, which
+# the seccomp profile of some Docker versions blocks (socket() fails with
+# ENOSYS), e.g. on GitHub's runners: actions/runner-images#14790.
+BOARD=native_sim/native/64
+
 for app in responder_server initiator_client; do
 	echo "=== build $app"
-	west build -p always -b native_sim -d "$BUILD_DIR/$app" "$SAMPLES_DIR/$app"
+	west build -p always -b "$BOARD" -d "$BUILD_DIR/$app" "$SAMPLES_DIR/$app"
 done
 
 responder_log="$BUILD_DIR/responder_server.log"

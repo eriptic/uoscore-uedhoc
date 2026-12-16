@@ -36,7 +36,7 @@ west twister -T test --integration --exclude-tag hw
 # Linux samples
 bash test/ci_scripts/test_samples.sh
 
-# Zephyr samples, built and run against each other on native_sim
+# Zephyr samples, built and run against each other on native_sim/native/64
 bash test/ci_scripts/test_zephyr_samples.sh
 ```
 
