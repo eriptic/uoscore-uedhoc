@@ -35,6 +35,10 @@ version tags.
   `EAD_SIZE=0`), its non-critical items are ignored as long as the message fits
   the library's other buffers, and a critical item fails the session with
   `not_supported_feature`. Malformed EAD fails with `cbor_decoding_error`.
+- **Responder steps (breaking):** `msg2_gen()` is removed. Call
+  `msg1_process()`, which processes message_1 and returns C_I, then
+  `msg2_build()`, which creates message_2. C_R and EAD_2 can be set in the
+  responder context between the two calls, once C_I and EAD_1 are known.
 - **EAD callback:** `ead_process` may be NULL; a received critical EAD item
   then fails the session with `not_supported_feature`.
 
@@ -84,6 +88,19 @@ version tags.
 - edhoc: add length checks to the built-in X.509 parser ([#87]).
 - edhoc: the responder checks that it supports the selected cipher suite
   ([#87]).
+- EDHOC: the responder refuses the selected cipher suite with error code 2 if
+  it supports a suite the initiator lists before it (RFC 9528 Section 5.2.3).
+  A suite above 255 in SUITES_I is no longer read as its low byte, and
+  SUITES_I is no longer limited to `SUITES_I_SIZE` on the responder. An
+  unsupported suite with a G_X larger than `G_X_SIZE` now also gets error
+  code 2 instead of error code 1, so the initiator can retry.
+- EDHOC: the initiator refuses an empty `suites_i` with `suites_i_list_empty`
+  and one with more than 10 suites with `suites_i_list_to_long`. It wrote past
+  a stack buffer for more than 10 suites, and read out of bounds for an empty
+  one.
+- EDHOC: `edhoc_responder_run()` passes EAD_1 to `ead_process` before message_2
+  is created (RFC 9528 Section 5.2.3). It was created first and dropped if
+  EAD_1 was refused.
 - EDHOC: `PLAINTEXT2_SIZE` is computed from `ID_CRED_R_SIZE`. It used
   `ID_CRED_I_SIZE`, so a message_2 with an ID_CRED_R larger than
   `ID_CRED_I_SIZE` was rejected ([#93]).

@@ -187,6 +187,64 @@ void t_ead_1_critical_item_not_dropped(void)
 	zassert_equal(tx_cnt, 0, "message_2 sent");
 }
 
+/* Sets C_R once EAD_1 is known, as an application that derives C_R from
+ * EAD_1 would. */
+static enum err ead_1_set_c_r(void *params, struct byte_array *ead)
+{
+	struct edhoc_responder_context *c = params;
+
+	c->c_r.ptr = (uint8_t *)T1_RFC9529__C_R;
+	c->c_r.len = T1_RFC9529__C_R_LEN;
+	return ok;
+}
+
+void t_msg1_process_c_r_after_c_i(void)
+{
+	static struct runtime_context rc;
+	struct edhoc_responder_context c;
+	uint8_t c_i_buf[C_I_SIZE];
+	struct byte_array c_i = BYTE_ARRAY_INIT(c_i_buf, sizeof(c_i_buf));
+
+	/* C_R is not known when message_1 is processed */
+	responder_init(&c);
+	c.c_r = NULL_ARRAY;
+	runtime_context_init(&rc);
+	memcpy(rc.msg_buf, T1_RFC9529__MESSAGE_1, T1_RFC9529__MESSAGE_1_LEN);
+	rc.msg.len = T1_RFC9529__MESSAGE_1_LEN;
+	zassert_equal(msg1_process(&c, &rc, &c_i), ok, "message_1");
+	zassert_equal(c_i.len, T1_RFC9529__C_I_LEN, "C_I length");
+	zassert_mem_equal__(c_i.ptr, T1_RFC9529__C_I, c_i.len, "C_I");
+
+	/* C_R set after C_I is known gives message_2 of RFC 9529 Section 2 */
+	c.c_r.ptr = (uint8_t *)T1_RFC9529__C_R;
+	c.c_r.len = T1_RFC9529__C_R_LEN;
+	zassert_equal(msg2_build(&c, &rc), ok, "message_2");
+	zassert_equal(rc.msg.len, T1_RFC9529__MESSAGE_2_LEN,
+		      "message_2 length");
+	zassert_mem_equal__(rc.msg.ptr, T1_RFC9529__MESSAGE_2, rc.msg.len,
+			    "message_2 differs");
+
+	/* edhoc_responder_run() processes EAD_1 before message_2 is created,
+	 * so the C_R set by ead_process is in message_2 */
+	struct cred_array creds = { .len = 0, .ptr = NULL };
+	uint8_t prk_buf[32];
+	struct byte_array prk = BYTE_ARRAY_INIT(prk_buf, sizeof(prk_buf));
+
+	responder_init(&c);
+	c.c_r = NULL_ARRAY;
+	c.params_ead_process = &c;
+	memcpy(rx_msg, T1_RFC9529__MESSAGE_1, T1_RFC9529__MESSAGE_1_LEN);
+	rx_len = T1_RFC9529__MESSAGE_1_LEN;
+	tx_cnt = 0;
+	rx_cnt = 0;
+	edhoc_responder_run(&c, &creds, &NULL_ARRAY, &prk, tx_record, rx_replay,
+			    ead_1_set_c_r);
+	zassert_equal(tx_cnt, 1, "message_2 not sent");
+	zassert_equal(tx_len, T1_RFC9529__MESSAGE_2_LEN, "message_2 length");
+	zassert_mem_equal__(tx_buf, T1_RFC9529__MESSAGE_2, tx_len,
+			    "message_2 differs");
+}
+
 /* Padding (label 0) and a non-critical item, RFC 9528 Section 3.8 */
 static const uint8_t non_critical_items[] = { 0x00, 0x41, 0x00, 0x01,
 					      0x44, 0x01, 0x02, 0x03, 0x04 };

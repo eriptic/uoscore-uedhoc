@@ -44,21 +44,64 @@
 #define CBOR_BSTR_TYPE_MAX_VALUE (0x57)
 
 /**
+ * @brief   			Selects the cipher suite, RFC 9528 Section 5.2.3.
+ * 				The selected suite is the last one in SUITES_I.
+ * 				It is refused if the responder doesn't support
+ * 				it or supports a suite listed before it.
+ * @param[in] suites_i 		SUITES_I.
+ * @param count 		The number of suites in SUITES_I.
+ * @param[in] suites_r 		The cipher suites of the responder.
+ * @param[out] selected 	The selected suite.
+ * @retval 			Ok, or error_message_sent if the suite is
+ * 				refused.
+ */
+static inline enum err suite_select(const int32_t *suites_i, uint32_t count,
+				    const struct byte_array *suites_r,
+				    uint8_t *selected)
+{
+	for (uint32_t i = 0; i < count; i++) {
+		bool supported = false;
+
+		for (uint32_t j = 0; j < suites_r->len; j++) {
+			if (suites_i[i] == (int32_t)suites_r->ptr[j]) {
+				supported = true;
+				break;
+			}
+		}
+		if (supported) {
+			if (i != count - 1) {
+				/*a suite preferred by the initiator is
+				supported, the selected one is a downgrade*/
+				return error_message_sent;
+			}
+			*selected = (uint8_t)suites_i[i];
+			PRINTF("Suite %d will be used in this EDHOC run.\n",
+			       *selected);
+			return ok;
+		}
+	}
+	return error_message_sent;
+}
+
+/**
  * @brief   			Parses message 1.
  * @param[in] msg1 		Message 1.
+ * @param[in] suites_r 		The cipher suites of the responder.
  * @param[out] method 		EDHOC method.
- * @param[out] suites_i 	Cipher suites suported by the initiator
+ * @param[out] suite 		The selected cipher suite.
  * @param[out] g_x 		Public ephemeral key of the initiator.
  * @param[out] c_i 		Connection identifier of the initiator.
  * @param[out] ead1 		External authorized data 1.
- * @retval 			Ok or error code.
+ * @retval 			Ok, error_message_sent if the selected cipher
+ * 				suite is refused, or another error code.
  */
 static inline enum err
-msg1_parse(struct byte_array *msg1, enum method_type *method,
-	   struct byte_array *suites_i, struct byte_array *g_x,
+msg1_parse(struct byte_array *msg1, const struct byte_array *suites_r,
+	   enum method_type *method, uint8_t *suite, struct byte_array *g_x,
 	   struct byte_array *c_i, struct byte_array *ead1)
 {
-	uint32_t i;
+	const int32_t *suites_i;
+	uint32_t suites_i_len;
 	struct message_1 m;
 	size_t decode_len = 0;
 
@@ -76,30 +119,13 @@ msg1_parse(struct byte_array *msg1, enum method_type *method,
 	/*SUITES_I*/
 	if (m.message_1_SUITES_I_choice == message_1_SUITES_I_int_c) {
 		/*the initiator supports only one suite*/
-		suites_i->ptr[0] = (uint8_t)m.message_1_SUITES_I_int;
-		suites_i->len = 1;
+		suites_i = &m.message_1_SUITES_I_int;
+		suites_i_len = 1;
 	} else {
-		if (0 == m.SUITES_I_suite_l_suite_count) {
-			return suites_i_list_empty;
-		}
-
-		/*the initiator supports more than one suite*/
-		if (m.SUITES_I_suite_l_suite_count > suites_i->len) {
-			return suites_i_list_to_long;
-		}
-
-		for (i = 0; i < m.SUITES_I_suite_l_suite_count; i++) {
-			suites_i->ptr[i] = (uint8_t)m.SUITES_I_suite_l_suite[i];
-		}
-		suites_i->len = (uint32_t)m.SUITES_I_suite_l_suite_count;
+		/*the initiator supports 2 to 10 suites, checked by the decoder*/
+		suites_i = m.SUITES_I_suite_l_suite;
+		suites_i_len = (uint32_t)m.SUITES_I_suite_l_suite_count;
 	}
-	PRINT_ARRAY("msg1 SUITES_I", suites_i->ptr, suites_i->len);
-
-	/*G_X*/
-	TRY(_memcpy_s(g_x->ptr, g_x->len, m.message_1_G_X.value,
-		      (uint32_t)m.message_1_G_X.len));
-	g_x->len = (uint32_t)m.message_1_G_X.len;
-	PRINT_ARRAY("msg1 G_X", g_x->ptr, g_x->len);
 
 	/*C_I*/
 	if (m.message_1_C_I_choice == message_1_C_I_int_c) {
@@ -129,28 +155,19 @@ msg1_parse(struct byte_array *msg1, enum method_type *method,
 		ead1->len = 0;
 	}
 	PRINT_ARRAY("msg1 ead_1", ead1->ptr, ead1->len);
-	return ok;
-}
 
-/**
- * @brief   			Checks if the selected cipher suite 
- * 				(the first in the list received from the 
- * 				initiator) is supported.
- * @param selected 		The selected suite.
- * @param[in] suites_r 		The list of suported cipher suites.
- * @retval  			True if supported.
- */
-static inline bool selected_suite_is_supported(uint8_t selected,
-					       struct byte_array *suites_r)
-{
-	for (uint32_t i = 0; i < suites_r->len; i++) {
-		if (suites_r->ptr[i] == selected) {
-			PRINTF("Suite %d will be used in this EDHOC run.\n",
-			       selected);
-			return true;
-		}
-	}
-	return false;
+	/*checked after the format checks, but before G_X is copied: the size
+	of G_X depends on the suite, so an initiator that selected a suite
+	with a larger G_X gets SUITES_R and can retry*/
+	TRY(suite_select(suites_i, suites_i_len, suites_r, suite));
+
+	/*G_X*/
+	TRY(_memcpy_s(g_x->ptr, g_x->len, m.message_1_G_X.value,
+		      (uint32_t)m.message_1_G_X.len));
+	g_x->len = (uint32_t)m.message_1_G_X.len;
+	PRINT_ARRAY("msg1 G_X", g_x->ptr, g_x->len);
+
+	return ok;
 }
 
 /**
@@ -179,47 +196,49 @@ static inline enum err msg2_encode(const struct byte_array *g_y,
 	return ok;
 }
 
-enum err msg2_gen(struct edhoc_responder_context *c, struct runtime_context *rc,
-		  struct byte_array *c_i)
+enum err msg1_process(struct edhoc_responder_context *c,
+		      struct runtime_context *rc, struct byte_array *c_i)
 {
 	PRINT_ARRAY("message_1 (CBOR Sequence)", rc->msg.ptr, rc->msg.len);
 
-	/*EAD_2 is sent as is, it must be a sequence of EAD items*/
-	TRY(ead_items_check(c->ead_2.ptr, c->ead_2.len, false));
-
 	enum method_type method = INITIATOR_SK_RESPONDER_SK;
-	BYTE_ARRAY_NEW(suites_i, SUITES_I_SIZE, SUITES_I_SIZE);
-	BYTE_ARRAY_NEW(g_x, G_X_SIZE, G_X_SIZE);
+	uint8_t suite = 0;
 
-	TRY(msg1_parse(&rc->msg, &method, &suites_i, &g_x, c_i, &rc->ead));
-
-	// TODO this may be a vulnerability in case suites_i.len is zero
-	if (!(selected_suite_is_supported(suites_i.ptr[suites_i.len - 1],
-					  &c->suites_r))) {
-		return error_message_sent;
-	}
+	rc->g_x.ptr = rc->g_x_buf;
+	rc->g_x.len = sizeof(rc->g_x_buf);
+	TRY(msg1_parse(&rc->msg, &c->suites_r, &method, &suite, &rc->g_x, c_i,
+		       &rc->ead));
 
 	/*get cipher suite*/
-	TRY(get_suite((enum suite_label)suites_i.ptr[suites_i.len - 1],
-		      &rc->suite));
+	TRY(get_suite((enum suite_label)suite, &rc->suite));
 
-	bool static_dh_r;
-	authentication_type_get(method, &rc->static_dh_i, &static_dh_r);
+	authentication_type_get(method, &rc->static_dh_i, &rc->static_dh_r);
 
-	if (g_x.len != get_ecdh_pk_len(rc->suite.edhoc_ecdh)) {
+	if (rc->g_x.len != get_ecdh_pk_len(rc->suite.edhoc_ecdh)) {
 		return cbor_decoding_error;
 	}
 
+	/*message_1 is hashed now, its buffer is reused for message_2*/
+	rc->msg1_hash.len = sizeof(rc->msg1_hash_buf);
+	TRY(hash(rc->suite.edhoc_hash, &rc->msg, &rc->msg1_hash));
+	return ok;
+}
+
+enum err msg2_build(struct edhoc_responder_context *c,
+		    struct runtime_context *rc)
+{
+	/*EAD_2 is sent as is, it must be a sequence of EAD items*/
+	TRY(ead_items_check(c->ead_2.ptr, c->ead_2.len, false));
+
 	/******************* create and send message 2*************************/
 	BYTE_ARRAY_NEW(th2, HASH_SIZE, get_hash_len(rc->suite.edhoc_hash));
-	TRY(hash(rc->suite.edhoc_hash, &rc->msg, &rc->msg1_hash));
 	TRY(th2_calculate(rc->suite.edhoc_hash, &rc->msg1_hash, &c->g_y, &th2));
 
 	/*calculate the DH shared secret*/
 	struct byte_array g_xy =
 		BYTE_ARRAY_INIT(rc->g_xy_buf, ECDH_SECRET_SIZE);
 	TRY(shared_secret_derive_key(rc->suite.edhoc_ecdh, &c->y, c->y_key_id,
-				     &g_x, g_xy.ptr));
+				     &rc->g_x, g_xy.ptr));
 
 	PRINT_ARRAY("G_XY (ECDH shared secret) ", g_xy.ptr, g_xy.len);
 
@@ -229,15 +248,15 @@ enum err msg2_gen(struct edhoc_responder_context *c, struct runtime_context *rc,
 	secure_zero(rc->g_xy_buf, sizeof(rc->g_xy_buf));
 
 	/*derive prk_3e2m*/
-	TRY(prk_derive(static_dh_r, rc->suite, SALT_3e2m, &th2, &PRK_2e, &g_x,
-		       &c->r, c->r_key_id, rc->prk_3e2m.ptr));
+	TRY(prk_derive(rc->static_dh_r, rc->suite, SALT_3e2m, &th2, &PRK_2e,
+		       &rc->g_x, &c->r, c->r_key_id, rc->prk_3e2m.ptr));
 	PRINT_ARRAY("prk_3e2m", rc->prk_3e2m.ptr, rc->prk_3e2m.len);
 
 	/*compute signature_or_MAC_2*/
 	BYTE_ARRAY_NEW(sign_or_mac_2, SIGNATURE_SIZE,
 		       get_signature_len(rc->suite.edhoc_sign));
 
-	TRY(signature_or_mac(GENERATE, static_dh_r, &rc->suite, &c->sk_r,
+	TRY(signature_or_mac(GENERATE, rc->static_dh_r, &rc->suite, &c->sk_r,
 			     &c->pk_r, &rc->prk_3e2m, &c->c_r, &th2,
 			     &c->id_cred_r, &c->cred_r, &c->ead_2, MAC_2,
 			     &sign_or_mac_2));
@@ -380,10 +399,15 @@ responder_run(struct runtime_context *rc, struct edhoc_responder_context *c,
 	PRINT_MSG("waiting to receive message 1...\n");
 	TRY(rx(c->sock, &rc->msg));
 
-	/*create and send message 2*/
-	enum err r = msg2_gen(c, rc, c_i_bytes);
+	/*process message 1, EAD_1 is processed before message 2 is created
+	(RFC 9528 Section 5.2.3)*/
+	enum err r = msg1_process(c, rc, c_i_bytes);
 	if (r == ok) {
 		r = ead_deliver(ead_process, c->params_ead_process, &rc->ead);
+	}
+	/*create and send message 2*/
+	if (r == ok) {
+		r = msg2_build(c, rc);
 	}
 	if (r != ok) {
 		return error_message_report(r, &c->suites_r, err_msg, c->sock,

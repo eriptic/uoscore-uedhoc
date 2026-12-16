@@ -43,6 +43,9 @@ struct runtime_context {
 
 	/*responder specific*/
 	bool static_dh_i;
+	bool static_dh_r;
+	uint8_t g_x_buf[G_X_SIZE];
+	struct byte_array g_x;
 	uint8_t th3_buf[HASH_SIZE];
 	struct byte_array th3;
 };

@@ -71,6 +71,14 @@ enum err msg1_gen(const struct edhoc_initiator_context *c,
 {
 	struct message_1 m1;
 
+	if (c->suites_i.len == 0) {
+		return suites_i_list_empty;
+	}
+	if (c->suites_i.len > sizeof(m1.SUITES_I_suite_l_suite) /
+				      sizeof(m1.SUITES_I_suite_l_suite[0])) {
+		return suites_i_list_to_long;
+	}
+
 	/*EAD_1 is sent as is, it must be a sequence of EAD items*/
 	TRY(ead_items_check(c->ead_1.ptr, c->ead_1.len, false));
 
