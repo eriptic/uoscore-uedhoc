@@ -142,6 +142,12 @@ version tags.
   yet. Including it after a platform header that defines `MAX()`, e.g.
   Zephyr's `sys/util.h`, caused a macro redefinition warning. This causes
   an error with `-Werror`.
+- OSCORE: `uri_path_create()` no longer writes a byte past the end of its
+  buffer when the Uri-Path options and their '/' delimiters fill it, e.g. a
+  single Uri-Path of 29 bytes with the default `OSCORE_MAX_URI_PATH_LEN` of
+  30. Both `coap2oscore()` and `oscore2coap()` wrote that byte on the stack.
+  With an empty Uri-Path and a buffer of size 0 it now returns
+  `buffer_to_small` instead of writing the '/'.
 
 ## [3.2.0] - 2026-10-21
 
