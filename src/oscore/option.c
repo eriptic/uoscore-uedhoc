@@ -176,9 +176,12 @@ enum err uri_path_create(struct o_coap_option *options, uint32_t options_size,
 
 	/* Remove last '/' character, or add a single one if the path is empty */
 	if (current_size > 0) {
-		uri_path[current_size] = 0;
 		current_size--;
+		uri_path[current_size] = 0;
 	} else {
+		if (max_size < delimiter_size) {
+			return buffer_to_small;
+		}
 		uri_path[0] = delimiter;
 		current_size = delimiter_size;
 	}
